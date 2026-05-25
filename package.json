@@ -1,0 +1,27 @@
+{
+  "name": "bigboss",
+  "version": "1.0.0",
+  "description": "",
+  "main": "tailwind.config.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build:css": "npx --yes tailwindcss@3.4.14 -c tailwind.config.js -i ./static/css/tailwind.input.css -o ./static/css/tailwind.generated.css --minify"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ayd7n/BIGBOSS.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ayd7n/BIGBOSS/issues"
+  },
+  "homepage": "https://github.com/ayd7n/BIGBOSS#readme",
+  "devDependencies": {
+    "tailwindcss": "^3.4.14"
+  }
+}

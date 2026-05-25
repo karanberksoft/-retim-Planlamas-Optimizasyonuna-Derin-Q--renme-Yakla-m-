@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAG CP | Algoritma Nasil Calisir</title>
+  <meta name="description" content="Heuristik planlama motorunun gercek calisma sirasini ve karar mantigini anlatan teknik kilavuz.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.generated.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+</head>
+<body class="algoritma-page min-h-screen bg-slate-100 text-slate-800 soft-grid">
+  {% set nav_active = 'algoritma' %}
+  {% set nav_progress_id = 'algo-scroll-progress' %}
+  {% include '_partials/top_nav.html' %}
+
+  <main class="mx-auto flex w-[min(1220px,92%)] items-start gap-8 py-8 lg:py-10">
+    <aside class="algo-toc sticky top-24 hidden w-56 shrink-0 rounded-3xl border border-slate-200/70 bg-white/80 p-4 shadow-xl shadow-slate-200/60 lg:block">
+      <p class="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Icindekiler</p>
+      <nav class="flex flex-col gap-0.5" id="toc-nav">
+        <a href="#genel-bakis">01 - Genel Bakis</a>
+        <a href="#girdi-katmani">02 - Girdi Katmani</a>
+        <a href="#skorlama">03 - Skorlama Mantigi</a>
+        <a href="#run-akisi">04 - Gercek Run Akisi</a>
+        <a href="#paralel-kurallari">05 - Paralel Calisma</a>
+        <a href="#bos-kapasite">06 - Bos Kapasite</a>
+        <a href="#gun-ton-farki">07 - Gun ve Ton Farki</a>
+        <a href="#hat-bos-kalir">08 - Hat Neden Bos Kalir</a>
+        <a href="#dogrulama">09 - Validasyon ve Ciktilar</a>
+        <a href="#test-kontrol">10 - Test ve Kontrol</a>
+      </nav>
+    </aside>
+
+    <div class="min-w-0 flex-1 grid gap-6 lg:gap-7">
+      <section class="float-in algo-hero overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-8 text-white shadow-panel sm:p-10">
+        <p class="algo-hero-chip inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.16em]"><i class="fa-solid fa-microchip"></i>Planlama Motoru Referans Metni</p>
+        <h1 class="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-4xl">Algoritma Nasil Calisir?</h1>
+        <p class="algo-hero-description mt-3 max-w-3xl text-sm leading-7 text-slate-300">
+          Bu sayfa, planner'in bugunku koduna gore hangi veriyi yukledigini, hangi oncelik sirasiyla karar verdigini, paralel uretim sinirlarini nasil uyguladigini, bos kapasiteyi hangi kurallarla kullandigini ve neden bazi hatlarin yine de bos kalabildigini adim adim anlatir.
+        </p>
+        <p class="mt-3 max-w-3xl text-xs leading-6 text-slate-300">
+          <strong>Bu Motor Bu Projede Nasil Calisir?</strong> Optimizasyon istegi <code>app.py</code> icindeki <code>/api/optimizasyon/baslat</code> endpoint'i ile <code>hybrid_dqn_planner.py --min-days</code> komutunu calistirir; wrapper once heuristik baseline plani kurar, egitilmis model varsa sinirli DQN makro adimlari dener ve baseline'dan kotu olmayan valid sonucu <code>Full_ORTools_Plan_*</code> cikti tablolarina yazar.
+        </p>
+      </section>
+
+      <section id="genel-bakis" class="float-in algo-section border-cyan rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num cyan">01</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-eye mr-2 text-cyan-600"></i>Genel Bakis</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Bu motor tek atislik bir solver degil; deterministik, cok gecisli ve skor odakli bir heuristik sistemdir. Bugun uretimde calisan akis iki katmanlidir: once baseline heuristik plan kurulur, sonra model varsa DQN ayni plan ustunde sinirli iyilestirme hamleleri dener.
+        </p>
+        <p class="mt-3 text-sm leading-7 text-slate-700">
+          Bu nedenle planner'i "tek plan ureten fonksiyon" gibi degil, bir karar sirasi gibi okumak gerekir. Bir adim yerlesim yapar, bir adim bosluk doldurur, bir adim fazla stogu budar, bir adim plani kontrollu sekilde yikip daha iyi bir kurguyla yeniden dener. Hibrit katman ise sifirdan plan kurmaz; mevcut planda hangi reopt hamlesinin denenmeye deger oldugunu secmeye calisir.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-3 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400"><i class="fa-solid fa-bullseye mr-1"></i>Birinci Amac</p>
+            Tamamen karsilanan malzeme sayisini artirmak ve kritik aciklari olabildigince erken kapatmak.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400"><i class="fa-solid fa-scale-balanced mr-1"></i>Ikinci Amac</p>
+            Acik kalan talebi ve stokta birikip talebe donmeyen miktari azaltmak.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400"><i class="fa-solid fa-gauge-high mr-1"></i>Ucuncu Amac</p>
+            Talep kalitesini bozmadan toplam ton kapasite kullanimini yukari tasimak.
+          </article>
+        </div>
+        <div class="mt-4 grid gap-3 md:grid-cols-4 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Katman 1</p>
+            <code>ProductionPlanner</code> girisleri yukler, baseline plani kurar ve tum hard constraint'leri uygular.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Katman 2</p>
+            <code>HybridPlanningEnv</code> baseline state'ini snapshot alir ve makro aksiyonlarla kontrollu olarak dener.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Katman 3</p>
+            <code>hybrid_dqn_planner.py</code> baseline ve hybrid adaylari karsilastirir, daha iyi olmayan denemeleri geri cevirir.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Katman 4</p>
+            Finalde yalnizca secilen plan yazilir; audit icin secim KPI'lari da <code>KPI_Ozet</code> tablosuna eklenir.
+          </article>
+        </div>
+      </section>
+
+      <section id="girdi-katmani" class="float-in algo-section border-cyan rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num cyan">02</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-database mr-2 text-cyan-600"></i>Girdi Katmani ve Normalizasyon</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Planner once 5 ana kaynagi yukler: talep, hat takvimi, aylik hat degisim limiti, rota uygunlugu ve teorik kapasite. Buradaki sira onemlidir; cunku bir hat takvimde acik olsa bile rota yoksa uretime aday olamaz, teorik kapasite olsa bile planner o hatta is yazamaz.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-2 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Talep ve Stok</p>
+            <code>PD_Talepler</code> okunur, donem kolonlari tarih sirasina dizilir, baslangic stogu dusulerek kademeli net ihtiyac serisi olusturulur.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Hat Takvimi</p>
+            <code>Playground_x</code> ile hatlar acilir, kapanis gunleri ve plan ufku gun bazina yayilir.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Degisim Limitleri</p>
+            <code>Hattaki_Aylik_Max_Malzeme_Sayis</code> yeni is baslatma maliyetini kontrol eden aylik limiti verir.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Rota Uygunlugu</p>
+            <code>Malzeme_Fabrika_Firin_Hat_Tarih_Uyumu</code> her malzemenin hangi hatta, hangi tarih araliginda ve hangi gunluk cekisle kosabilecegini tanimlar.
+          </article>
+        </div>
+        <div class="mt-3 rounded-2xl border border-cyan-100 bg-cyan-50 p-4 text-sm leading-7 text-slate-700">
+          <strong>Kritik kural:</strong> Bir hat <code>Aylik_Teorik_Kapasite_X</code> icinde gorunuyor diye planlanabilir sayilmaz. Planner icin gercek uygunluk kaynagi rota tablosudur. Bu tabloya satir dusmeyen hat, raporda kapasite olarak gorunse bile uretim adayi olamaz.
+        </div>
+      </section>
+
+      <section id="skorlama" class="float-in algo-section border-indigo rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num indigo">03</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-ranking-star mr-2 text-indigo-600"></i>Skorlama Mantigi</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Planner her buyuk yeniden kurulum denemesinde plani skora vurur. Skor tuple mantigiyla calisir; yani ilk metrik esit degilse arkadakilere bakilmaz. Bu da hedef siralamasini kesinlestirir.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-4 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">1</p>
+            <code>fully_met</code><br>
+            Tamamen karsilanan malzeme sayisi maksimum olur.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">2</p>
+            <code>-total_open</code><br>
+            Toplam acik talep minimum olur.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">3</p>
+            <code>-misplaced_stock</code><br>
+            Acik varken stokta kalan, yani yanlis yerde biriken miktar minimum olur.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">4</p>
+            <code>capacity_utilization_score</code><br>
+            <code>Hat_Ay_KPI</code> mantigiyla ayni bazdan ton kapasite kullanim skoru maksimum olur.
+          </article>
+        </div>
+        <p class="mt-3 text-sm leading-7 text-slate-700">
+          Bunun pratik anlami su: residual fill veya herhangi bir reopt adimi, tamamen karsilanan malzeme sayisini dusurup sadece kapasite oranini artiriyorsa kabul edilmez. Kapasite kullanim hedefi vardir ama talep kalitesinin arkasinda gelir.
+        </p>
+        <div class="mt-4 rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-7 text-slate-700">
+          <p><strong>Onemli ayrim:</strong> planner'in kendi ic reopt skoru ile runtime'da secilen final plan ayni kapidan gecmez.</p>
+          <p class="mt-2">Baseline planner icindeki buyuk reopt denemelerinde tuple skoru <code>fully_met -> total_open -> misplaced_stock -> capacity_utilization_score</code> mantigiyla calisir.</p>
+          <p class="mt-2">Fakat <code>/api/optimizasyon/baslat</code> sonunda baseline ve hybrid aday arasindaki final secim su sira ile yapilir: <code>Tamamen_Karsilanan_Malzeme_Orani</code>, sonra <code>Gun_Kullanim_Orani</code>, sonra <code>Ton_Kapasite_Kullanim_Orani</code>. Bu sayede DQN kotu bir talep seviyesi ile sadece kapasiteyi yukselterek kazanamaz.</p>
+        </div>
+        <div class="mt-4 rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-7 text-slate-700">
+          <p><strong>Karsilama davranisi net olarak soyledir:</strong> planner once malzemeyi tamamen karsilamaya calisir. Mumkunse tam karsilar. Tamamen karsilayamazsa yine de bulabildigi kadar uretim yazar; yani malzeme kismi karsilanir, tamamen yok sayilmaz.</p>
+          <p class="mt-2">Donem bazinda hesap mantigi <code>available = stok + o doneme kadar gelen uretim</code> ve <code>satisfied = min(available, demand)</code> seklindedir. Bu yuzden talep 100 ise ve sistem o doneme kadar 65 birim bulabildiyse 65 karsilanir, kalan 35 acik olarak kalir.</p>
+          <p class="mt-2">Bu kalan kisim output tarafinda <code>Kalan_Acik_Talep</code> olarak gorunur. Bir malzeme tum donemlerde sifir aciga inerse "tamamen karsilanan" sayilir; acik sifira inmezse malzeme kismi karsilanmis olur ama uretilen miktar yine talep eslemesine yazilir.</p>
+        </div>
+      </section>
+
+      <section id="run-akisi" class="float-in algo-section border-indigo rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num indigo">04</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-timeline mr-2 text-indigo-600"></i>Gercek Run Akisi</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Asagidaki sira, kullanicinin butona bastiginda gercekte calisan hibrit akisin ozetidir. Ilk 14 adim baseline planner'in plani kurar; sonrasinda wrapper gerekiyorsa DQN hamlelerini dener ve secimi yapar.
+        </p>
+        <ol class="mt-4 grid gap-2 text-sm leading-7 text-slate-700">
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>1. <code>load_inputs</code>:</strong> Talep, takvim, degisim limiti, rota ve teorik kapasite tek runtime modele toplanir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>2. <code>schedule_all</code>:</strong> Her donem icin net acigi olan malzemeler closure priority sirasiyla yerlestirilir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>3. <code>schedule_recovery_passes</code>:</strong> Ilk yerlesimden sonra kalan aciklar tekrar dolasilir; hizli iyilesme aranir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>4. <code>schedule_backfill_passes</code>:</strong> Acik talep varsa mevcut yapidan ek kapasite cikarmaya calisir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>5. <code>schedule_swap_passes</code>:</strong> Daha etkili talep kapanisi icin tekli is degisimi dener.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>6. <code>schedule_pair_swap_passes</code>:</strong> Tekli swap yetmezse ikili degisim kombinasyonlari denenir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>7. <code>trim_excess_job_tails</code>:</strong> Fazla stoga giden kuyruk gunler budanir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>8. <code>reclaim_excess_jobs</code>:</strong> Artik gerekli olmayan veya sadece stok sisiren isler geri alinir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>9. <code>run_destructive_reoptimizer</code>:</strong> Darbogaz pencerelerinde plan kontrollu olarak bozulur, daha iyi skor gelirse yeni kurgu korunur.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>10. <code>run_targeted_closure_passes</code>:</strong> Kritik malzemeler icin lokal pencere bazli yeniden yerlesim yapilir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>11. <code>run_line_rebuild_passes</code>:</strong> Cok parcali hat akislari pencere bazinda yeniden kurulur.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>12. <code>run_sacrifice_cluster_passes</code>:</strong> Kume bazli taviz verip daha iyi global skor aranir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>13. <code>run_internal_gap_close_passes</code>:</strong> Iki is arasinda kalan ic bosluklar uzatma veya yuksek talep doldurma ile kapatilir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>14. <code>run_residual_capacity_fill_passes</code>:</strong> Tum kalan acik segmentler, gelecek donem stogu da uretebilecek sekilde residual fill ile taranir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>15. <code>HybridPlanningEnv</code> ve DQN adimlari:</strong> Baseline state snapshot alinir; model varsa en fazla 12 makro aksiyon denenir. Iyilestirmeyen hamlede state geri yuklenir, 3 ardisk retnen sonra veya <code>stop</code> aksiyonunda surec biter.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>16. <code>persist_outputs</code>:</strong> Baseline ve hybrid aday bundle'lari karsilastirilir, secilen plan yazilir ve audit KPI satirlari eklenir.</li>
+        </ol>
+        <a href="/surec-akisi" class="mt-5 block overflow-hidden rounded-[30px] border border-slate-200 bg-slate-950 p-5 shadow-[0_24px_60px_rgba(15,23,42,0.22)] transition hover:-translate-y-0.5 hover:border-cyan-300/70 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-300">Detayli Cizim Ayrica Acildi</p>
+              <h3 class="mt-2 font-display text-xl font-bold text-white">Surec Akisi sayfasinda tum tablo ve ara adimlar tek tek cizildi</h3>
+            </div>
+            <span class="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-100">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> /surec-akisi
+            </span>
+          </div>
+          <p class="mt-4 max-w-3xl text-sm leading-7 text-slate-300">
+            Bu sayfada ozet akisi tutuyoruz. Tablolarin kaynagi, runtime buffer'lar, planner'in tum gecisleri,
+            output tablolarinin ne zaman olustugu ve validasyon kapilari ise ayri <code>Surec Akisi</code> sayfasinda
+            daha detayli ve tasmasiz bir sema halinde gosteriliyor.
+          </p>
+          <p class="mt-3 max-w-3xl text-xs leading-6 text-slate-400">
+            Orada <code>load_inputs()</code> ile baslayan, <code>schedule_all()</code>, reoptimizer gecisleri,
+            <code>run_residual_capacity_fill_passes()</code> ve <code>validate_output_jobs_or_raise()</code> ile biten tam zincir ciziliyor.
+          </p>
+        </a>
+        <div class="mt-4 grid gap-3 md:grid-cols-2 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Schedule All Ne Yapar</p>
+            Her malzeme icin o donem sonuna kadar birikmis net ihtiyac hesaplanir. Planner mevcut plana bakar, acik varsa uygun blok buldukca uretim yazar ve her yazimdan sonra acigi tekrar hesaplar.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Tam Yetmezse Ne Olur</p>
+            Uygun bloklar talebin tamamini kapatmaya yetmiyorsa planner son bulabildigi gecerli blokta durur. Uretilen kisim eslesir, uretilemeyen kisim ise bir sonraki gecislerde tekrar denenir; en sonda hala kapanmadiysa <code>Kalan_Acik_Talep</code> olarak rapora yansir.
+          </article>
+        </div>
+        <div class="mt-4 grid gap-3 md:grid-cols-2 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">DQN Neyi Secer</p>
+            DQN ham seviye gun yerlesimi yapmaz; <code>targeted_closure_once</code>, <code>line_rebuild_once</code>, <code>swap_once</code>, <code>pair_swap_once</code>, <code>gap_close_once</code>, <code>residual_fill_once</code>, <code>cleanup_once</code> gibi makro adimlardan birini secer.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Guardrail Nasil Calisir</p>
+            Her DQN adimindan sonra plan tekrar skora vurulur. Yeni bundle baseline veya mevcut en iyi hybrid plandan daha iyi degilse o hamle kalici olmaz; snapshot geri yuklenir ve planner kotulesmez.
+          </article>
+        </div>
+      </section>
+
+      <section id="paralel-kurallari" class="float-in algo-section border-emerald rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num emerald">05</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-code-branch mr-2 text-emerald-600"></i>Paralel Calisma Kurallari</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          "Ayni anda kac urun calisabilir?" sorusunun tek bir sayili cevabi yoktur; planner bunu seviye seviye kontrol eder. Bir hattin kendi icindeki cakisma kurali ile ayni malzemenin farkli hatlarda paralel kosma limiti ayni sey degildir.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-3 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Tek Hat / Tek Gun</p>
+            Ayni hat ve ayni gun icin en fazla <strong>1 aktif is</strong> olabilir. <code>occupancy</code> doluysa yeni is yazilmaz; overlap validasyonda hata olur.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Ayni Malzeme / Farkli Hatlar</p>
+            Ayni malzeme bir gunde farkli hatlarda kosabilir ama sabit limit vardir: <code>MAX_PARALLEL_LINES_PER_MATERIAL = 5</code>. Yani ayni gun 6. hatta cikamaz.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Farkli Malzemeler / Farkli Hatlar</p>
+            Global "toplam urun sayisi" sabiti yoktur. Ayni anda kac farkli malzeme kosabilecegi, o gun acik ve rota uyumlu olan hat sayisi kadar artabilir.
+          </article>
+        </div>
+        <div class="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm leading-7 text-slate-700">
+          <p><strong>Planner once tek hati dener.</strong> <code>pick_single_line_candidate()</code> shortage'i tek blokla kapatabiliyorsa paralel acilisa gerek kalmaz. Tek blok yetmiyorsa <code>apply_parallel_batch()</code> devreye girer.</p>
+        </div>
+        <ol class="mt-4 grid gap-2 text-sm leading-7 text-slate-700">
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>1. <code>build_candidates()</code>:</strong> Rota tarih araligi icindeki bos, kesintisiz ve minimum gunu saglayan segmentleri cikarir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>2. Hat bazli en iyi aday:</strong> Ayni hatta birden fazla segment varsa paralel batch icin en guclu aday tutulur.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>3. Siralama:</strong> Hat adaylari once daha yuksek <code>max_qty</code>, sonra daha erken baslangic, sonra daha uzun blok lehine siralanir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>4. Secim kapisi:</strong> Planner adaylari shortage kapanana kadar veya <code>5</code> hatta ulasana kadar biriktirir.</li>
+          <li class="rounded-xl border border-slate-200 bg-white px-4 py-3"><strong>5. Gun guvenligi:</strong> <code>max_parallel_safe_days()</code> her gunu tek tek kontrol eder; belirli bir gunde 6. hat acilacaksa batch o gunde kesilir.</li>
+        </ol>
+        <div class="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm leading-7 text-slate-700">
+          <p><strong>Pratik okuma:</strong> Bir malzeme 3 hatta uyumluysa ve tek bir hat shortage'i kapatamiyorsa planner 2 veya 3 hatti ayni anda acabilir. Uyumlu 8 hat olsa bile ayni gun bunlardan en fazla 5 tanesini ayni malzeme icin kullanabilir.</p>
+          <p class="mt-2"><strong>Ne yapmaz?</strong> Ayni hatta ayni gun iki farkli urunu ust uste bindirmez. Planner gun bazli calisir; yari gun ya da vardiya ici parcali bindirme mantigi yoktur.</p>
+        </div>
+      </section>
+
+      <section id="bos-kapasite" class="float-in algo-section border-emerald rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num emerald">06</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-fill-drip mr-2 text-emerald-600"></i>Bos Kapasite Nasil Kullanilir</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Bos kapasite tek bir mekanizma ile degil, uc farkli mantikla kullanilir. Hangi mantigin devreye girecegi kapasitenin nerede kaldigina ve acik talep olup olmadigina baglidir.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-3 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Recovery / Backfill</p>
+            Sadece acik talep varsa calisir. Mantik "hat bos, ne bulursam doldurayim" degil; "talebi daha fazla kapatabilecek bir blok bulabiliyor muyum" sorusudur.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Internal Gap Close</p>
+            Yalnizca iki aktif is arasindaki ic bosluklari hedefler. Hattin basindaki veya sonundaki tamamen acik kuyruklari kapatmaz.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Residual Capacity Fill</p>
+            Reclaim ve trim bittikten sonra tum kalan acik segmentleri tarar; hem acik talepli hem de toplam talebi yuksek malzemelerle stok olusturabilir.
+          </article>
+        </div>
+        <div class="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm leading-7 text-slate-700">
+          <p><strong>Residual fill aday secimi:</strong> once en erken baslayabilen adaylar dikkate alinir. Ayni gun baslayabilenler arasinda sira su sekildedir:</p>
+          <p class="mt-2"><code>1)</code> en yuksek toplam talep, <code>2)</code> en yuksek <code>daily_ton</code>, <code>3)</code> deterministik baglayici olarak malzeme kodu.</p>
+        </div>
+        <div class="mt-4 grid gap-3 md:grid-cols-2 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Korunan Kurallar</p>
+            Minimum calisma gunu, kapali gunler, rota tarih araligi, aylik degisim limiti ve <code>MAX_PARALLEL_LINES_PER_MATERIAL = 5</code> siniri residual fill dahil her yerde korunur.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Izlenebilirlik</p>
+            Residual fill ile olusan isler output tarafinda <code>residual-fill:total-demand</code> notuyla yazilir; boylece sonradan filtrelenebilir.
+          </article>
+        </div>
+      </section>
+
+      <section id="gun-ton-farki" class="float-in algo-section border-rose rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num rose">07</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-scale-unbalanced-flip mr-2 text-rose-600"></i>Bos_Gun ve Bos_Kalan_Ton Farki</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Planner acisindan iki farkli bosluk vardir ve bunlar birbirine karistirilmamalidir. <code>Bos_Gun</code> takvimde hic is yazilmayan acik gunleri anlatir. <code>Bos_Kalan_Ton</code> ise gun dolu olsa bile o hatta kosan malzemenin gunluk cekisinin teorik kapasitenin altinda kalmasindan dogan ton boslugudur.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-2 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Bos_Gun</p>
+            Residual fill ve gap close bu alanla ilgilenir. Hat takviminde fiziksel olarak acik ama plansiz kalmis gun bulunursa doldurulabilir.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Bos_Kalan_Ton</p>
+            Hat butun ay calisiyor olabilir ama secilen malzemenin <code>daily_ton</code> degeri teorik tonun altindadir. Bu durumda gun boslugu yoktur; sadece ton slack vardir.
+          </article>
+        </div>
+        <p class="mt-3 text-sm leading-7 text-slate-700">
+          Bugunku algoritma residual fill ile acik gunleri doldurur; dolu takvimde daha yuksek tonlu malzemeye swap yapip ton boslugunu kapatmaya odaklanan ayri bir "ton upgrade" asamasi yoktur. Bu nedenle bir hatin <code>Bos_Gun = 0</code> olup <code>Bos_Kalan_Ton &gt; 0</code> kalmasi bug degil, mevcut karar mantiginin dogal sonucudur.
+        </p>
+      </section>
+
+      <section id="hat-bos-kalir" class="float-in algo-section border-rose rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num rose">08</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-route mr-2 text-rose-600"></i>Bir Hat Neden Tamamen Bos Kalabilir</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Bu sistemde "hat tanimli" olmak ile "hat planlanabilir" olmak ayni sey degildir. Bir hatin takvimde ve teorik kapasite tablolarinda gorunmesi, o hatta malzeme atanabilecegi anlamina gelmez.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-3 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Durum 1</p>
+            <code>Playground_x</code> ve <code>Aylik_Teorik_Kapasite_X</code> satiri vardir ama rota satiri yoktur. Planner bu hatta tek bir aday bile uretemez.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Durum 2</p>
+            Hat icin ayar veya kapasite verisi eksiktir. ETL teorik kapasiteyi olusturur ama malzeme-uyum tablosu satir uretemez.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Durum 3</p>
+            Isim hatasi gibi gorunen sorun aslinda ana veri uyusmazligidir; planner adayi hic gormedigi icin hattin butun ayi bos kalir.
+          </article>
+        </div>
+        <div class="mt-4 rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm leading-7 text-slate-700">
+          <strong>Yorumlama kurali:</strong> Bir hatta ay boyunca <code>Kullanilan_Gun = 0</code> ve <code>Bos_Gun &gt; 0</code> goruyorsaniz, once planner'i degil rota/master data zincirini kontrol etmek gerekir. Planner ancak kendisine gelen uygunluk satirlari kadar karar verebilir.
+        </div>
+      </section>
+
+      <section id="dogrulama" class="float-in algo-section border-slate rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num slate">09</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-check-double mr-2 text-slate-600"></i>Validasyon ve Ciktilar</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Planner butun fazlari bitirdikten sonra dogrudan rapor yazmaz. Once final exception seti guncellenir, sonra output tablolarina yazim yapilir ve uretim isleri validasyondan gecirilir. Bu asama, "hesaplandi ama sahada yurumez" tipindeki plani kesmek icindir.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-2 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Yazilan Tablolar</p>
+            <code>Uretim_Isleri</code>, <code>Talep_Stok</code>, <code>Is_Talep_Esleme</code>, <code>KPI_Ozet</code>, <code>Hat_Ay_KPI</code>, <code>Darbogaz_Analizi</code>, <code>Istisnalar</code> ve <code>Paralel_Urun_Ozet_Aralik</code>.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Kontrol Noktalari</p>
+            Cakisan isler, minimum gun ihlali, paralel limit, degisim limiti ve tablo tutarliligi ayni kapidan gecer.
+          </article>
+        </div>
+        <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-700">
+          <p><strong>Paralel denetim nasil gorunur?</strong> Ayni malzeme bir tarihte 5'ten fazla hatta kosuyorsa validasyon <code>MATERIAL_PARALLEL_LIMIT</code> uretir. Ayni hat ve ayni gunde birden fazla is varsa da <code>LINE_OVERLAP</code> uretir.</p>
+          <p class="mt-2"><code>Paralel_Urun_Ozet_Aralik</code> tablosu ise hata listesi degildir; ayni malzemenin birden fazla hatta paralel uretildigi tarih araliklarini raporlar. Yani "paralel oldu mu?" sorusunun izleme tablosu burasidir.</p>
+        </div>
+        <p class="mt-3 text-sm leading-7 text-slate-700">
+          Son kullanici ekranda sadece bir takvim gormez; talep, stok, kapasite ve istisna dengesinden gecmis bir karar paketi gorur. <code>Hat_Ay_KPI</code> bu paketin kapasite kalitesini, <code>Talep_Stok</code> ise servis seviyesi sonucunu gosterir.
+        </p>
+      </section>
+
+      <section id="test-kontrol" class="float-in algo-section border-slate rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-panel sm:p-8">
+        <div class="mb-3 flex items-center gap-3"><span class="section-num slate">10</span><h2 class="font-display text-2xl font-bold text-slate-900"><i class="fa-solid fa-vial-circle-check mr-2 text-slate-600"></i>Test ve Kontrol Noktalari</h2></div>
+        <p class="text-sm leading-7 text-slate-700">
+          Bu kilavuz yalnizca aciklayici metin degildir; sayfa icerigi de testlerle korunur. Boylece planner degistikce kullaniciya anlatilan hikaye ile kodun gercegi birbirinden kopmaz.
+        </p>
+        <div class="mt-4 grid gap-3 md:grid-cols-2 text-sm leading-6 text-slate-700">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Sayfa Testleri</p>
+            Route'in acik olmasi, referans stringlerin korunmasi ve planner'i anlatan ana basliklarin sayfada bulunmasi kontrol edilir.
+          </article>
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Planner Testleri</p>
+            Gap fill, residual fill, KPI yazimi, tablo tutarliligi ve end-to-end kosular ile algoritmanin gercek davranisi dogrulanir.
+          </article>
+        </div>
+        <p class="mt-3 text-sm leading-7 text-slate-700">
+          Bu sayfada gormek istediginiz her yeni kavrami bir kural olarak dusunun: kodda varsa burada yazili olmali; burada yaziliysa testlerle korunmali.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const links = document.querySelectorAll('#toc-nav a');
+      const sections = [];
+      links.forEach((a) => {
+        const id = a.getAttribute('href').slice(1);
+        const el = document.getElementById(id);
+        if (el) sections.push({ el, a });
+      });
+
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            links.forEach((link) => link.classList.remove('active'));
+            const item = sections.find((section) => section.el === entry.target);
+            if (item) item.a.classList.add('active');
+          }
+        });
+      }, { rootMargin: '-20% 0px -60% 0px' });
+
+      sections.forEach((section) => obs.observe(section.el));
+    })();
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAG CP | Kapasite Planlama</title>
+  <meta name="description" content="CAG Kapasite Planlama Merkezi - Uretim operasyonlarini optimize edin, veri hazirlayin ve sonuclari analiz edin.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.generated.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+</head>
+<body style="background:var(--amz-bg);margin:0;">
+
+  {% set nav_active = 'home' %}
+  {% include '_partials/top_nav.html' %}
+
+  <main style="max-width:1280px;margin:0 auto;padding:20px 16px 40px;">
+
+    {# ═══ Amazon-Style Hero Banner ═══ #}
+    <section class="float-in" style="background:linear-gradient(135deg, var(--amz-navy-dark) 0%, var(--amz-navy) 60%, var(--amz-navy-light) 100%);border-radius:var(--amz-radius-lg);padding:40px 36px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--amz-shadow-lg);margin-bottom:20px;">
+      <div style="position:absolute;inset:0;background:radial-gradient(circle at 80% 20%, rgba(255,153,0,0.15), transparent 50%),radial-gradient(circle at 20% 80%, rgba(254,189,105,0.08), transparent 40%);pointer-events:none;"></div>
+      <div style="position:relative;z-index:1;display:grid;gap:28px;grid-template-columns:1.3fr 0.7fr;align-items:center;">
+        <div>
+          <p style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,153,0,0.2);border:1px solid rgba(254,189,105,0.4);border-radius:999px;padding:5px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:var(--amz-orange-light);margin-bottom:14px;">
+            <i class="fa-solid fa-bolt"></i>
+            Kurumsal Planlama Merkezi
+          </p>
+          <h1 style="font-family:Sora,sans-serif;font-size:32px;font-weight:800;line-height:1.2;margin:0 0 12px;">Kapasite Planlama Kontrol Merkezi</h1>
+          <p style="font-size:14px;font-weight:700;color:#dbeafe;margin:0 0 10px;">Kapasite Planlama'ya Hos Geldiniz</p>
+          <p style="color:#ccc;font-size:15px;line-height:1.7;max-width:560px;margin:0;">Veri hazirlama, planlama ve raporlama adimlarini tek panelde yonetin. Operasyon durumunu anlik izleyin ve sonraki adima kontrollu sekilde ilerleyin.</p>
+          <div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:10px;">
+            <a href="/veri-hazirlama" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(to bottom,#f7dfa5,var(--amz-orange));color:var(--amz-text);border:1px solid #a88734;border-radius:var(--amz-radius);padding:12px 22px;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 1px 0 rgba(255,255,255,0.4) inset;transition:transform 0.12s,filter 0.12s;">
+              <i class="fa-solid fa-play"></i>
+              Veri Hazirlama Modulune Git
+            </a>
+            <a href="/optimizasyon" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:var(--amz-radius);padding:12px 22px;font-size:14px;font-weight:700;text-decoration:none;transition:background 0.15s;">
+              <i class="fa-solid fa-arrow-right"></i>
+              Optimizasyon Modulune Git
+            </a>
+          </div>
+        </div>
+        <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:var(--amz-radius-lg);padding:20px;">
+          <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:rgba(255,255,255,0.6);margin:0 0 10px;">Operasyon Notu</p>
+          <p style="font-size:14px;line-height:1.7;color:#ccc;margin:0;">Durum gostergeleri guncel sistem ciktilarina gore hesaplanir. Veri seti hazir degilse once veri hazirlama adimini tamamlayin.</p>
+        </div>
+      </div>
+    </section>
+
+    {# ═══ Amazon-Style Artifact Status Grid ═══ #}
+    <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);margin-bottom:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;">
+        <h2 style="font-family:Sora,sans-serif;font-size:20px;font-weight:800;color:var(--amz-text);margin:0;">Sistem Cikti Durumu</h2>
+        <span style="display:inline-flex;align-items:center;gap:6px;background:var(--amz-bg-alt);border:1px solid var(--amz-border);border-radius:999px;padding:5px 14px;font-size:12px;font-weight:700;color:var(--amz-text-secondary);">
+          <i class="fa-solid fa-signal" style="color:var(--amz-orange);"></i>
+          Guncel Durum
+        </span>
+      </div>
+      <div style="display:grid;gap:14px;grid-template-columns:repeat(3,1fr);">
+        {% set vh = dashboard.artifacts.veri_hazirlama %}
+        <article style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);padding:18px;background:var(--amz-white);transition:border-color 0.2s,box-shadow 0.2s;" onmouseover="this.style.borderColor='var(--amz-orange)';this.style.boxShadow='0 2px 8px rgba(255,153,0,0.1)'" onmouseout="this.style.borderColor='var(--amz-border)';this.style.boxShadow='none'">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <strong style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--amz-text);">
+              <i class="fa-solid fa-database" style="color:var(--amz-navy);font-size:12px;opacity:0.7;"></i>
+              {{ vh.label }}
+            </strong>
+            <span style="display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;{{ 'background:#e7f7ed;color:#067d62;' if vh.exists and vh.available_count > 0 else 'background:#fff4df;color:#986100;' }}">
+              {{ 'Hazir' if vh.exists and vh.available_count > 0 else 'Bekleniyor' }}
+            </span>
+          </div>
+          <p style="font-size:14px;color:var(--amz-text-secondary);margin:0;">{{ vh.available_count }} / {{ vh.total_count }} tablo hazir</p>
+        </article>
+
+        {% set op = dashboard.artifacts.optimizasyon %}
+        <article style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);padding:18px;background:var(--amz-white);transition:border-color 0.2s,box-shadow 0.2s;" onmouseover="this.style.borderColor='var(--amz-orange)';this.style.boxShadow='0 2px 8px rgba(255,153,0,0.1)'" onmouseout="this.style.borderColor='var(--amz-border)';this.style.boxShadow='none'">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <strong style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--amz-text);">
+              <i class="fa-solid fa-bolt" style="color:var(--amz-navy);font-size:12px;opacity:0.7;"></i>
+              {{ op.label }}
+            </strong>
+            <span style="display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;{{ 'background:#e7f7ed;color:#067d62;' if op.exists and op.available_count > 0 else 'background:#fff4df;color:#986100;' }}">
+              {{ 'Hazir' if op.exists and op.available_count > 0 else 'Bekleniyor' }}
+            </span>
+          </div>
+          <p style="font-size:14px;color:var(--amz-text-secondary);margin:0;">{{ op.available_count }} / {{ op.total_count }} tablo hazir</p>
+        </article>
+
+        {% set rp = dashboard.artifacts.aylik_rapor %}
+        <article style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);padding:18px;background:var(--amz-white);transition:border-color 0.2s,box-shadow 0.2s;" onmouseover="this.style.borderColor='var(--amz-orange)';this.style.boxShadow='0 2px 8px rgba(255,153,0,0.1)'" onmouseout="this.style.borderColor='var(--amz-border)';this.style.boxShadow='none'">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <strong style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--amz-text);">
+              <i class="fa-solid fa-file-invoice" style="color:var(--amz-navy);font-size:12px;opacity:0.7;"></i>
+              {{ rp.label }}
+            </strong>
+            <span style="display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;{{ 'background:#e7f7ed;color:#067d62;' if rp.exists and rp.available_count > 0 else 'background:#fff4df;color:#986100;' }}">
+              {{ 'Hazir' if rp.exists and rp.available_count > 0 else 'Bekleniyor' }}
+            </span>
+          </div>
+          <p style="font-size:14px;color:var(--amz-text-secondary);margin:0;">{{ rp.available_count }} / {{ rp.total_count }} sayfa hazir</p>
+        </article>
+      </div>
+    </section>
+
+    {# ═══ Amazon-Style Recommendation Box ═══ #}
+    <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);margin-bottom:20px;">
+      <h2 style="font-family:Sora,sans-serif;font-size:20px;font-weight:800;color:var(--amz-text);margin:0 0 14px;display:flex;align-items:center;gap:10px;">
+        <i class="fa-solid fa-lightbulb" style="color:var(--amz-orange);"></i>
+        Operasyon Yonlendirmesi
+      </h2>
+      <div style="border-radius:var(--amz-radius);padding:16px 18px;font-size:14px;font-weight:600;line-height:1.7;{{ 'border:1px solid #b7dfc6;background:#e7f7ed;color:#067d62;' if dashboard.recommendation_level == 'ok' else 'border:1px solid #efd9aa;background:#fff4df;color:#986100;' }}">
+        {{ dashboard.recommendation }}
+      </div>
+    </section>
+
+    {# ═══ Amazon-Style Quick Links Grid ═══ #}
+    <section class="float-in" style="display:grid;gap:14px;grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+      <a href="/veri-hazirlama" style="text-decoration:none;display:block;background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius);padding:20px;box-shadow:var(--amz-shadow);transition:border-color 0.2s,box-shadow 0.2s,transform 0.18s;" onmouseover="this.style.borderColor='var(--amz-orange)';this.style.boxShadow='var(--amz-shadow-lg)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='var(--amz-border)';this.style.boxShadow='var(--amz-shadow)';this.style.transform='none'">
+        <div style="width:40px;height:40px;background:var(--amz-navy);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+          <i class="fa-solid fa-database" style="color:var(--amz-orange-light);font-size:16px;"></i>
+        </div>
+        <h3 style="font-size:16px;font-weight:700;color:var(--amz-text);margin:0 0 6px;">Veri Hazirlama</h3>
+        <p style="font-size:13px;color:var(--amz-text-secondary);margin:0;line-height:1.5;">Kaynak dosyayi yukleyin, kalite kontrollerinden gecirin ve planlama girdilerini olusturun.</p>
+      </a>
+      <a href="/optimizasyon" style="text-decoration:none;display:block;background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius);padding:20px;box-shadow:var(--amz-shadow);transition:border-color 0.2s,box-shadow 0.2s,transform 0.18s;" onmouseover="this.style.borderColor='var(--amz-orange)';this.style.boxShadow='var(--amz-shadow-lg)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='var(--amz-border)';this.style.boxShadow='var(--amz-shadow)';this.style.transform='none'">
+        <div style="width:40px;height:40px;background:var(--amz-navy);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+          <i class="fa-solid fa-chart-line" style="color:var(--amz-orange-light);font-size:16px;"></i>
+        </div>
+        <h3 style="font-size:16px;font-weight:700;color:var(--amz-text);margin:0 0 6px;">Optimizasyon</h3>
+        <p style="font-size:13px;color:var(--amz-text-secondary);margin:0;line-height:1.5;">Heuristik planlama motorunu calistirarak uretim planini ve yonetsel raporlamayi baslatin.</p>
+      </a>
+      <a href="/optimizasyon/tablolar" style="text-decoration:none;display:block;background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius);padding:20px;box-shadow:var(--amz-shadow);transition:border-color 0.2s,box-shadow 0.2s,transform 0.18s;" onmouseover="this.style.borderColor='var(--amz-orange)';this.style.boxShadow='var(--amz-shadow-lg)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='var(--amz-border)';this.style.boxShadow='var(--amz-shadow)';this.style.transform='none'">
+        <div style="width:40px;height:40px;background:var(--amz-navy);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+          <i class="fa-solid fa-table" style="color:var(--amz-orange-light);font-size:16px;"></i>
+        </div>
+        <h3 style="font-size:16px;font-weight:700;color:var(--amz-text);margin:0 0 6px;">Tablo Calisma</h3>
+        <p style="font-size:13px;color:var(--amz-text-secondary);margin:0;line-height:1.5;">Planlama ciktilarini, KPI tablolarini ve rapor sayfalarini detayli olarak inceleyin.</p>
+      </a>
+    </section>
+
+  </main>
+
+  <style>
+    @media (max-width: 768px) {
+      main section[style*="grid-template-columns:repeat(3"] {
+        grid-template-columns: 1fr !important;
+      }
+      main section[style*="grid-template-columns:1.3fr"] > div {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</body>
+</html>

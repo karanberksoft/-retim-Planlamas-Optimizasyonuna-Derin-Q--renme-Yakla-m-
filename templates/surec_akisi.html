@@ -1,0 +1,340 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAG CP | Surec Akisi</title>
+  <meta name="description" content="Planner'in tetikleme, tablo, runtime state, heuristik gecis ve output zincirini interaktif diyagram olarak gosteren surec akisi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.generated.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <style>
+    html { background:#020617; }
+    body.surec-flow-page.soft-grid {
+      position:relative;
+      background:
+        radial-gradient(circle at top left, rgba(14,165,233,.18), transparent 32%),
+        radial-gradient(circle at top right, rgba(99,102,241,.16), transparent 28%),
+        linear-gradient(180deg, #020617 0%, #0f172a 44%, #111827 100%) !important;
+      background-attachment:fixed;
+      color:#e2e8f0;
+    }
+    body.surec-flow-page.soft-grid::before {
+      content:"";
+      position:fixed;
+      inset:0;
+      background:linear-gradient(180deg, rgba(2,6,23,.96), rgba(15,23,42,.88));
+      pointer-events:none;
+      z-index:-2;
+    }
+    body.surec-flow-page.soft-grid .amz-header { background:rgba(2,6,23,.98); }
+    body.surec-flow-page.soft-grid .amz-subnav { background:rgba(15,23,42,.96); backdrop-filter:blur(14px); }
+    body.surec-flow-page.soft-grid .amz-progress-bar { background:rgba(15,23,42,.96); }
+    .surec-shell { width:min(1480px,96%); margin:0 auto; display:flex; gap:24px; align-items:flex-start; padding:28px 0 40px; }
+    .surec-toc { position:sticky; top:112px; width:250px; flex-shrink:0; border-radius:28px; border:1px solid rgba(148,163,184,.18); background:rgba(15,23,42,.72); backdrop-filter:blur(18px); padding:16px; box-shadow:0 24px 64px rgba(2,6,23,.28); }
+    .surec-toc a { display:block; border-radius:14px; padding:9px 12px; color:#cbd5e1; font-size:13px; font-weight:700; transition:background .16s ease,color .16s ease,transform .16s ease; }
+    .surec-toc a:hover, .surec-toc a.active { background:rgba(56,189,248,.14); color:#f8fafc; transform:translateX(2px); }
+    .surec-main { min-width:0; flex:1; display:grid; gap:22px; }
+    .surec-panel { border-radius:30px; border:1px solid rgba(148,163,184,.18); background:rgba(15,23,42,.82); backdrop-filter:blur(14px); box-shadow:0 28px 70px rgba(2,6,23,.28); min-width:0; }
+    .surec-hero { position:relative; overflow:hidden; padding:34px; background:linear-gradient(135deg, rgba(2,132,199,.28), rgba(15,23,42,.86) 46%, rgba(124,58,237,.18) 100%); }
+    .surec-hero::after { content:""; position:absolute; inset:auto -80px -120px auto; width:260px; height:260px; border-radius:999px; background:radial-gradient(circle, rgba(56,189,248,.22), transparent 68%); pointer-events:none; }
+    .surec-chip { display:inline-flex; align-items:center; gap:8px; border-radius:999px; border:1px solid rgba(125,211,252,.24); background:rgba(14,165,233,.12); padding:8px 12px; color:#e0f2fe; font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    .surec-title { margin:16px 0 0; font-family:"Sora","Manrope",sans-serif; font-size:clamp(2rem,3vw,3rem); font-weight:800; line-height:1.08; color:#fff; }
+    .surec-subtitle { max-width:920px; margin:14px 0 0; color:#cbd5e1; font-size:15px; line-height:1.8; }
+    .surec-hero-grid, .support-grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+    .surec-hero-card, .support-card { border-radius:22px; border:1px solid rgba(148,163,184,.16); background:rgba(255,255,255,.05); padding:16px; }
+    .section-head { display:flex; align-items:flex-start; gap:14px; margin-bottom:18px; }
+    .section-icon { display:flex; align-items:center; justify-content:center; width:46px; height:46px; border-radius:18px; background:rgba(14,165,233,.14); color:#67e8f9; flex-shrink:0; }
+    .section-head h2 { margin:0; font-family:"Sora","Manrope",sans-serif; font-size:28px; font-weight:800; color:#f8fafc; }
+    .section-head p { margin:4px 0 0; color:#94a3b8; font-size:14px; line-height:1.7; }
+    .diagram-panel, .support-panel { padding:24px; }
+    .diagram-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; }
+    .diagram-toolbar button, .diagram-toolbar input { border-radius:14px; border:1px solid rgba(148,163,184,.16); background:rgba(15,23,42,.92); color:#e2e8f0; font-size:13px; font-weight:700; padding:10px 12px; transition:border-color .16s ease,transform .16s ease,background .16s ease; }
+    .diagram-toolbar button:hover, .diagram-toolbar button:focus-visible { border-color:rgba(125,211,252,.42); background:rgba(14,165,233,.12); transform:translateY(-1px); outline:none; }
+    .diagram-toolbar input { min-width:210px; font-weight:600; }
+    .diagram-toolbar .toolbar-spacer { flex:1 1 auto; }
+    .diagram-badge, .legend-pill { display:inline-flex; align-items:center; gap:8px; border-radius:999px; border:1px solid rgba(148,163,184,.16); background:rgba(255,255,255,.05); padding:9px 12px; color:#e2e8f0; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+    .diagram-legend { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+    .legend-dot { width:10px; height:10px; border-radius:999px; display:inline-block; }
+    .diagram-layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(320px,.75fr); gap:16px; min-width:0; }
+    .diagram-stage { position:relative; min-height:76vh; border-radius:26px; border:1px solid rgba(148,163,184,.16); background:radial-gradient(circle at top left, rgba(14,165,233,.08), transparent 26%), linear-gradient(180deg, rgba(2,6,23,.96), rgba(15,23,42,.94)); overflow:hidden; }
+    #flow-canvas { width:100%; height:100%; min-height:76vh; }
+    .diagram-detail { border-radius:26px; border:1px solid rgba(148,163,184,.16); background:linear-gradient(180deg, rgba(15,23,42,.94), rgba(30,41,59,.92)); padding:18px; color:#cbd5e1; display:grid; align-content:start; gap:16px; }
+    .detail-title { margin:0; font-family:"Sora","Manrope",sans-serif; color:#fff; font-size:22px; font-weight:800; }
+    .detail-type { display:inline-flex; align-items:center; gap:8px; border-radius:999px; border:1px solid rgba(148,163,184,.18); background:rgba(255,255,255,.06); padding:7px 10px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#e2e8f0; }
+    .detail-copy, .support-card p { color:#cbd5e1; font-size:14px; line-height:1.8; }
+    .detail-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .detail-card { border-radius:18px; border:1px solid rgba(148,163,184,.16); background:rgba(255,255,255,.04); padding:12px; }
+    .detail-card h3 { margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; }
+    .detail-card p { margin:0; color:#f8fafc; font-size:13px; line-height:1.7; }
+    .detail-list { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+    .detail-list li { border-radius:16px; border:1px solid rgba(148,163,184,.14); background:rgba(255,255,255,.05); padding:10px 12px; color:#e2e8f0; font-size:13px; line-height:1.7; }
+    .support-card h3 { margin:0 0 8px; color:#f8fafc; font-size:15px; font-weight:800; }
+    .crosswalk { display:grid; gap:10px; }
+    .crosswalk-row { display:grid; gap:10px; grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr); border-radius:18px; border:1px solid rgba(148,163,184,.16); background:rgba(255,255,255,.04); padding:14px; }
+    .crosswalk-row strong { display:block; margin-bottom:6px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; }
+    .crosswalk-row span { color:#f8fafc; font-size:13px; line-height:1.7; }
+    #flow-panel:fullscreen { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(340px,.75fr); gap:18px; padding:18px; background:#020617; align-items:stretch; }
+    #flow-panel:fullscreen .diagram-stage, #flow-panel:fullscreen #flow-canvas { min-height:calc(100vh - 36px); height:calc(100vh - 36px); }
+    #flow-panel:fullscreen .diagram-detail { max-height:calc(100vh - 36px); overflow:auto; }
+    @media (max-width:1280px) { .diagram-layout { grid-template-columns:1fr; } .diagram-stage, #flow-canvas { min-height:68vh; } .diagram-detail { order:-1; } }
+    @media (max-width:1080px) { .surec-toc { display:none; } .crosswalk-row { grid-template-columns:1fr; } }
+    @media (max-width:640px) { .surec-shell { width:min(1480px,98%); padding-top:18px; } .surec-hero, .diagram-panel, .support-panel { padding:18px; } .diagram-toolbar input { min-width:100%; } .detail-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body class="surec-flow-page soft-grid min-h-screen text-slate-100">
+  {% set nav_active = 'surec' %}
+  {% set nav_progress_id = 'surec-scroll-progress' %}
+  {% include '_partials/top_nav.html' %}
+
+  <main class="surec-shell">
+    <aside class="surec-toc">
+      <p class="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Icindekiler</p>
+      <nav id="toc-nav" class="flex flex-col gap-1">
+        <a href="#harita">01 - Surec Diyagrami</a>
+        <a href="#girdiler">02 - Giris Tablolari</a>
+        <a href="#runtime">03 - Runtime State</a>
+        <a href="#ana-planlama">04 - Ana Planlama</a>
+        <a href="#iyilestirme">05 - Iyilestirme</a>
+        <a href="#ciktilar">06 - Output Tablolari</a>
+        <a href="#validasyon">07 - Validasyon</a>
+        <a href="#iz-surme">08 - Iz Surme</a>
+      </nav>
+    </aside>
+
+    <div class="surec-main">
+      <section class="surec-panel surec-hero">
+        <span class="surec-chip"><i class="fa-solid fa-diagram-project"></i> JS Tabanli Planner Diyagrami</span>
+        <h1 class="surec-title">Surec Akisi</h1>
+        <p class="surec-subtitle">
+          Bu ekran artik gercek bir interaktif surec diyagrami. Cytoscape ve dagre ile kurulan akista zoom yapabilir,
+          mouse wheel ile yaklastirabilir, surukleyip gezebilir, fit yapabilir, yonu dondurebilir ve dugume tiklayip
+          ayrintisini sag panelde okuyabilirsin. Genel karar felsefesi icin
+          <a class="font-semibold text-cyan-200 underline decoration-cyan-400/60 underline-offset-4" href="/algoritma-nasil-calisir">Algoritma Nasil Calisir</a>
+          sayfasi yine ozet referans olarak duruyor.
+        </p>
+        <div class="surec-hero-grid mt-5">
+          <article class="surec-hero-card"><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-cyan-100">Kapsam</p><p class="mt-2 text-sm leading-6">Input tablolar, runtime state, tum planner gecisleri, output tablolar ve validasyon.</p></article>
+          <article class="surec-hero-card"><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-cyan-100">Interaksiyon</p><p class="mt-2 text-sm leading-6">Yaklastir, uzaklastir, fit, ortala, tam ekran ve Dondur ile layout yonunu cevir.</p></article>
+          <article class="surec-hero-card"><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-cyan-100">Detay Modu</p><p class="mt-2 text-sm leading-6">Dugume tiklayinca girdiler, runtime etkisi ve besledigi tablolar sag panelde gorunur.</p></article>
+        </div>
+      </section>
+
+      <section id="harita" class="surec-panel diagram-panel">
+        <div class="section-head">
+          <div class="section-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+          <div>
+            <h2>Surec Diyagrami</h2>
+            <p>Master Harita. Tetikleme, <code>load_inputs()</code>, <code>schedule_all()</code>, iyilestirme gecisleri ve final validation tek grafige cikarildi; overlap yerine dinamik layout ve node odagi kullaniliyor.</p>
+          </div>
+        </div>
+
+        <div class="diagram-toolbar">
+          <button id="flow-zoom-in" type="button"><i class="fa-solid fa-magnifying-glass-plus mr-2"></i>Yaklastir</button>
+          <button id="flow-zoom-out" type="button"><i class="fa-solid fa-magnifying-glass-minus mr-2"></i>Uzaklastir</button>
+          <button id="flow-fit" type="button"><i class="fa-solid fa-expand mr-2"></i>Fit</button>
+          <button id="flow-center" type="button"><i class="fa-solid fa-crosshairs mr-2"></i>Ortala</button>
+          <button id="flow-rotate" type="button"><i class="fa-solid fa-rotate-right mr-2"></i>Dondur</button>
+          <button id="flow-fullscreen" type="button"><i class="fa-solid fa-up-right-and-down-left-from-center mr-2"></i>Tam Ekran</button>
+          <input id="flow-search" type="search" placeholder="Dugum ara: PD_Talepler, schedule_all, validate...">
+          <span class="toolbar-spacer"></span>
+          <span class="diagram-badge" id="flow-direction-badge"><i class="fa-solid fa-compass"></i>YON: TB</span>
+        </div>
+
+        <div class="diagram-legend">
+          <span class="legend-pill"><span class="legend-dot" style="background:#38bdf8"></span> Tetikleme / Giris</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#1d4ed8"></span> Kaynak Tablo</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#6366f1"></span> Runtime</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#8b5cf6"></span> Ana Planlama</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#f59e0b"></span> Iyilestirme</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#64748b"></span> Output</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#fb7185"></span> Validasyon</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#10b981"></span> Resmi Plan</span>
+        </div>
+
+        <div class="diagram-layout" id="flow-panel">
+          <div class="diagram-stage">
+            <div id="flow-canvas" aria-label="Interaktif surec diyagrami"></div>
+          </div>
+          <aside class="diagram-detail">
+            <div>
+              <span class="detail-type" id="detail-type">Dugum Ayrintisi</span>
+              <h3 class="detail-title" id="detail-title">Dugume tikla</h3>
+              <p class="detail-copy" id="detail-copy">Bir dugum secildiginde bu panel o adimin ne yaptigini, neleri okudugunu ve hangi ciktilari besledigini gosterecek.</p>
+            </div>
+            <div class="detail-grid">
+              <section class="detail-card"><h3>Yukari Akis</h3><p id="detail-upstream">-</p></section>
+              <section class="detail-card"><h3>Asagi Akis</h3><p id="detail-downstream">-</p></section>
+            </div>
+            <section>
+              <h3 class="mb-3 text-[12px] font-bold uppercase tracking-[0.08em] text-slate-400">Ana Notlar</h3>
+              <ul class="detail-list" id="detail-list"><li>Surec haritasini goruntulemek icin JS kutuphaneleri yukleniyor.</li></ul>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section id="girdiler" class="surec-panel support-panel">
+        <div class="section-head">
+          <div class="section-icon"><i class="fa-solid fa-database"></i></div>
+          <div>
+            <h2>Giris Tablolari</h2>
+            <p>Planner'in neyi dogrudan okudugu ve bunun runtime ile hangi output'a aktigi.</p>
+          </div>
+        </div>
+        <div class="crosswalk">
+          <div class="crosswalk-row">
+            <div><strong>Kaynak</strong><span><code>PD_Talepler</code></span></div>
+            <div><strong>Fonksiyon</strong><span><code>load_demands()</code></span></div>
+            <div><strong>Runtime</strong><span><code>material_periods</code>, <code>material_initial_stock</code>, <code>material_cumulative_net</code></span></div>
+            <div><strong>Besledigi Output</strong><span><code>Full_ORTools_Plan_Talep_Stok</code>, <code>Full_ORTools_Plan_Is_Talep_Esleme</code>, <code>Full_ORTools_Plan_KPI_Ozet</code>, <code>Full_ORTools_Plan_Darbogaz_Analizi</code></span></div>
+          </div>
+          <div class="crosswalk-row">
+            <div><strong>Kaynak</strong><span><code>Playground_x</code> + <code>Renk_Plani_X</code></span></div>
+            <div><strong>Fonksiyon</strong><span><code>load_lines_and_calendar()</code></span></div>
+            <div><strong>Runtime</strong><span><code>lines</code>, <code>base_open</code>, <code>occupancy</code></span></div>
+            <div><strong>Besledigi Output</strong><span>Tum yerlesimler; dolayli olarak tum planner output seti</span></div>
+          </div>
+          <div class="crosswalk-row">
+            <div><strong>Kaynak</strong><span><code>Hattaki_Aylik_Max_Malzeme_Sayis</code></span></div>
+            <div><strong>Fonksiyon</strong><span><code>load_line_month_change_limits()</code></span></div>
+            <div><strong>Runtime</strong><span><code>line_month_change_limits</code></span></div>
+            <div><strong>Besledigi Output</strong><span>Yeni is acma kararlari ve final validation</span></div>
+          </div>
+          <div class="crosswalk-row">
+            <div><strong>Kaynak</strong><span><code>Malzeme_Fabrika_Firin_Hat_Tarih_Uyumu</code></span></div>
+            <div><strong>Fonksiyon</strong><span><code>load_routes()</code></span></div>
+            <div><strong>Runtime</strong><span><code>routes_by_material</code>, <code>routes_by_line</code>, <code>material_route_count</code>, <code>material_alt_lines</code></span></div>
+            <div><strong>Besledigi Output</strong><span>Aday bloklar, swap/rebuild gecisleri ve darbogaz notlari</span></div>
+          </div>
+          <div class="crosswalk-row">
+            <div><strong>Kaynak</strong><span><code>Aylik_Teorik_Kapasite_X</code></span></div>
+            <div><strong>Fonksiyon</strong><span><code>load_theoretical_capacity()</code></span></div>
+            <div><strong>Runtime</strong><span><code>theoretical_line_month_rows</code>, <code>theoretical_ton_by_line_month</code></span></div>
+            <div><strong>Besledigi Output</strong><span><code>capacity_utilization_score</code> ve <code>Full_ORTools_Plan_Hat_Ay_KPI</code></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="runtime" class="surec-panel support-panel">
+        <div class="section-head">
+          <div class="section-icon"><i class="fa-solid fa-memory"></i></div>
+          <div>
+            <h2>Runtime State</h2>
+            <p>Planner'in SQL'den once bellek uzerinde tuttugu ana yapilar.</p>
+          </div>
+        </div>
+        <div class="support-grid">
+          <article class="support-card"><h3><code>material_periods</code></h3><p>Deadline'li talep omurgasi. Karsilanma hesabinin ve donem bazli shortage taramasinin ana girisi.</p></article>
+          <article class="support-card"><h3><code>routes_by_material</code> / <code>routes_by_line</code></h3><p>Aday segmentlerin geldigi indeksler. Rota yoksa planner karar yazamaz.</p></article>
+          <article class="support-card"><h3><code>base_open</code> / <code>occupancy</code></h3><p>Takvim acikligi ve plan dolulugu matrisi. Kapali gun veya dolu gun aninda elenir.</p></article>
+          <article class="support-card"><h3><code>material_daily_units</code></h3><p>Gunluk uretilen miktarlar; prefix sum cache ile shortage ve period uretimi hizli hesaplanir.</p></article>
+          <article class="support-card"><h3><code>material_daily_lots</code></h3><p>Lot dagilimi. Finalde <code>Full_ORTools_Plan_Is_Talep_Esleme</code> bu kaynaktan dogar.</p></article>
+          <article class="support-card"><h3><code>exceptions</code></h3><p><code>UNMET_DEMAND</code>, <code>NO_CANDIDATE</code>, <code>NO_PROGRESS</code> ve benzeri uyarilar once burada toplanir.</p></article>
+        </div>
+      </section>
+
+      <section id="ana-planlama" class="surec-panel support-panel">
+        <div class="section-head">
+          <div class="section-icon"><i class="fa-solid fa-layer-group"></i></div>
+          <div>
+            <h2>Ana Planlama</h2>
+            <p><code>schedule_all()</code> ve etrafindaki temel secim fonksiyonlari.</p>
+          </div>
+        </div>
+        <div class="support-grid">
+          <article class="support-card"><h3><code>closure_priority()</code></h3><p>Toplam acik, unmet period sayisi, alternatif hat ve rota zorlugunu birlikte kullanir.</p></article>
+          <article class="support-card"><h3><code>build_candidates()</code></h3><p>Bos, kesintisiz ve deadline'a kadar gecerli bloklar toplar.</p></article>
+          <article class="support-card"><h3><code>pick_single_line_candidate()</code></h3><p>Tek hatla kapanabilecek shortage'larda en mantikli secimi yapar.</p></article>
+          <article class="support-card"><h3><code>apply_parallel_batch()</code></h3><p>Tek blok yetmezse paralel hatlari shortage icin birlestirir.</p></article>
+          <article class="support-card"><h3><code>desired_qty_for_candidate()</code></h3><p>Bugunku shortage ile gelecek ihtiyaci beraber dusunur; sadece simdiyi optimize etmez.</p></article>
+          <article class="support-card"><h3><code>compute_open_shortages()</code></h3><p><code>satisfied = min(available, demand)</code> mantigi ile gercek acigi tekrar hesaplar; kismi karsilanma burada gorunur.</p></article>
+        </div>
+      </section>
+
+      <section id="iyilestirme" class="surec-panel support-panel">
+        <div class="section-head">
+          <div class="section-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+          <div>
+            <h2>Iyilestirme</h2>
+            <p>Ilk planin uzerine closure, swap, rebuild ve gap fill mantiklari katilir.</p>
+          </div>
+        </div>
+        <div class="support-grid">
+          <article class="support-card"><h3><code>schedule_recovery_passes()</code> / <code>schedule_backfill_passes()</code></h3><p>Ilk yerlesimden sonra kalan aciklari tekrar dolasir; hizli closure arar.</p></article>
+          <article class="support-card"><h3><code>schedule_swap_passes()</code> / <code>schedule_pair_swap_passes()</code></h3><p>Daha iyi talep kapanisi icin isleri malzeme bazinda degistirmeyi dener.</p></article>
+          <article class="support-card"><h3><code>trim_excess_job_tails()</code> / <code>reclaim_excess_jobs()</code></h3><p>Fazla stoga giden parcalari ve gereksiz isleri geri alir.</p></article>
+          <article class="support-card"><h3><code>run_destructive_reoptimizer()</code> / <code>run_targeted_closure_passes()</code></h3><p>Pencere bazli yeniden kurulum yapar; daha iyi skor gelmezse rollback eder.</p></article>
+          <article class="support-card"><h3><code>run_line_rebuild_passes()</code> / <code>run_sacrifice_cluster_passes()</code></h3><p>Hat akislarini ve cluster setlerini lokal ya da global iyilestirme icin yeniden dener.</p></article>
+          <article class="support-card"><h3><code>run_internal_gap_close_passes()</code> / <code>run_residual_capacity_fill_passes()</code></h3><p>Ic bosluklari kapatir ve kalan segmentleri <code>residual-fill:total-demand</code> mantigi ile doldurur.</p></article>
+        </div>
+      </section>
+
+      <section id="ciktilar" class="surec-panel support-panel">
+        <div class="section-head">
+          <div class="section-icon"><i class="fa-solid fa-table"></i></div>
+          <div>
+            <h2>Output Tablolari</h2>
+            <p><code>persist_outputs()</code> sonrasinda resmi hale gelen set.</p>
+          </div>
+        </div>
+        <div class="support-grid">
+          <article class="support-card"><h3><code>Full_ORTools_Plan_Uretim_Isleri</code></h3><p>Aktif islerin ana tablosu. Baslangic, bitis, gun sayisi, miktar ve notlar burada tutulur.</p></article>
+          <article class="support-card"><h3><code>Full_ORTools_Plan_Paralel_Urun_Ozet_Aralik</code></h3><p>Ayni malzemenin ayni gun birden cok hatta kostugu araliklari listeler.</p></article>
+          <article class="support-card"><h3><code>Full_ORTools_Plan_Talep_Stok</code></h3><p>Donem bazinda talep, uretilen, karsilanan ve <code>Kalan_Acik_Talep</code> gorunumu.</p></article>
+          <article class="support-card"><h3><code>Full_ORTools_Plan_Is_Talep_Esleme</code></h3><p>Hangi isin hangi talep donemine ne kadar gittigi.</p></article>
+          <article class="support-card"><h3><code>Full_ORTools_Plan_KPI_Ozet</code></h3><p>Toplam malzeme, tamamen karsilanan malzeme, toplam acik talep, is sayisi ve istisna sayisi.</p></article>
+          <article class="support-card"><h3><code>Full_ORTools_Plan_Hat_Ay_KPI</code></h3><p><code>Bos_Gun</code> ve <code>Bos_Kalan_Ton</code> dahil hat/ay kapasite bakisi.</p></article>
+          <article class="support-card"><h3><code>Full_ORTools_Plan_Darbogaz_Analizi</code></h3><p>Acik kalan malzeme icin alternatif hat, serbest blok, serbest kapasite ve notlar.</p></article>
+          <article class="support-card"><h3><code>Full_ORTools_Plan_Istisnalar</code></h3><p>UNMET_DEMAND, NO_CANDIDATE ve master data uyumsuzluklari.</p></article>
+        </div>
+      </section>
+
+      <section id="validasyon" class="surec-panel support-panel">
+        <div class="section-head">
+          <div class="section-icon"><i class="fa-solid fa-shield-halved"></i></div>
+          <div>
+            <h2>Validasyon</h2>
+            <p><code>validate_output_jobs_or_raise()</code> bozuk plani commit oncesi keser.</p>
+          </div>
+        </div>
+        <div class="support-grid">
+          <article class="support-card"><h3><code>LINE_OVERLAP</code></h3><p>Ayni gun ayni hatta iki is yazilmissa plan gecerli degildir.</p></article>
+          <article class="support-card"><h3><code>MIN_DAYS</code></h3><p>Minimum gun alti is finalde de ihlal olarak yakalanir.</p></article>
+          <article class="support-card"><h3><code>CLOSED_DAY_PRODUCTION</code></h3><p>Kapali gunlere uretim yazildiysa planner run hata verir.</p></article>
+          <article class="support-card"><h3><code>MATERIAL_PARALLEL_LIMIT</code></h3><p>Ayni malzeme ayni gunde 5'ten fazla hatta kosamaz.</p></article>
+          <article class="support-card"><h3><code>LINE_MONTH_CHANGE_LIMIT</code></h3><p>Aylik degisim limiti output kayitlari uzerinden tekrar sayilir.</p></article>
+          <article class="support-card"><h3><code>OPEN_GAP</code></h3><p>Beklenmeyen ic bosluklar veya tarih anomalileri raporlanir.</p></article>
+        </div>
+      </section>
+
+      <section id="iz-surme" class="surec-panel support-panel">
+        <div class="section-head">
+          <div class="section-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+          <div>
+            <h2>Iz Surme</h2>
+            <p>Bir sorun oldugunda nereye bakilacagini kisaltan pratik yol haritasi.</p>
+          </div>
+        </div>
+        <div class="support-grid">
+          <article class="support-card"><h3>Talep niye kapanmadi?</h3><p>Once <code>Full_ORTools_Plan_Talep_Stok</code>, sonra <code>Full_ORTools_Plan_Darbogaz_Analizi</code>, sonra rota tablosu kontrol edilir.</p></article>
+          <article class="support-card"><h3>Hat niye bos kaldi?</h3><p><code>Playground_x</code> ile <code>Malzeme_Fabrika_Firin_Hat_Tarih_Uyumu</code> zinciri karsilastirilir. Takvim var ama rota yoksa planner aday goremez.</p></article>
+          <article class="support-card"><h3>Kismi karsilama nerede gorulur?</h3><p><code>Karsilanan_Talep_Miktari</code>, <code>Kalan_Acik_Talep</code> ve <code>Full_ORTools_Plan_Is_Talep_Esleme</code> birlikte okunur.</p></article>
+          <article class="support-card"><h3>Ton niye bos kaldi?</h3><p><code>Full_ORTools_Plan_Hat_Ay_KPI</code>'de <code>Bos_Gun = 0</code> ama <code>Bos_Kalan_Ton &gt; 0</code> ise sorun gun degil ton slack'tir.</p></article>
+          <article class="support-card"><h3>Planner neden hata verdi?</h3><p>Validasyon kodlarina bak: <code>LINE_OVERLAP</code>, <code>MIN_DAYS</code>, <code>CLOSED_DAY_PRODUCTION</code>, <code>MATERIAL_PARALLEL_LIMIT</code>.</p></article>
+          <article class="support-card"><h3>Hangi ekranla birlikte okunmali?</h3><p>Karar mantigi icin <a class="font-semibold text-cyan-200 underline decoration-cyan-400/60 underline-offset-4" href="/algoritma-nasil-calisir">Algoritma Nasil Calisir</a>, tablo bazli detay icin <a class="font-semibold text-cyan-200 underline decoration-cyan-400/60 underline-offset-4" href="/optimizasyon/tablolar">Tablo Calisma</a>.</p></article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.30.4/dist/cytoscape.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js"></script>
+  <script src="{{ url_for('static', filename='js/surec-akisi.js') }}"></script>
+</body>
+</html>

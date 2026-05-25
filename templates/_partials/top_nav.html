@@ -1,0 +1,80 @@
+{% set nav_active = nav_active|default('home') %}
+{% set nav_show_toggle_button = nav_show_toggle_button|default(false) %}
+{% set nav_toggle_button_icon = nav_toggle_button_icon|default('fa-eye-slash') %}
+{% set nav_toggle_button_text = nav_toggle_button_text|default('Kontrol Kulesini Gizle') %}
+
+{# Amazon header is default on all pages unless legacy header is explicitly requested. #}
+{% set use_amz_header = not nav_use_legacy_header|default(false) %}
+
+{% if use_amz_header %}
+{# ═══ Amazon-Style Top Header ═══ #}
+<header class="amz-header">
+  <div class="amz-header-inner">
+    <a href="/" class="amz-brand">
+      <span class="amz-brand-icon">
+        <i class="fa-solid fa-cubes"></i>
+      </span>
+      <span>
+        <strong class="amz-brand-title">CAG CP</strong>
+        <span class="amz-brand-sub" style="display:block;">Kapasite Planlama Merkezi</span>
+      </span>
+    </a>
+  </div>
+</header>
+{# ═══ Amazon-Style Sub Navigation ═══ #}
+<nav class="amz-subnav" style="position:sticky;top:60px;z-index:49;">
+  <div class="amz-subnav-inner">
+    <a href="/" class="{{ 'amz-nav-active' if nav_active == 'home' }}"><i class="fa-solid fa-house" style="font-size:11px;"></i> Ana Sayfa</a>
+    <a href="/veri-hazirlama" class="{{ 'amz-nav-active' if nav_active == 'veri' }}"><i class="fa-solid fa-database" style="font-size:11px;"></i> Veri Hazirlama</a>
+    <a href="/optimizasyon" class="{{ 'amz-nav-active' if nav_active == 'optimizasyon' }}"><i class="fa-solid fa-chart-line" style="font-size:11px;"></i> Optimizasyon</a>
+    <a href="/optimizasyon/tablolar" class="{{ 'amz-nav-active' if nav_active == 'tablolar' }}"><i class="fa-solid fa-table" style="font-size:11px;"></i> Tablo Calisma</a>
+    <a href="/algoritma-nasil-calisir" class="{{ 'amz-nav-active' if nav_active == 'algoritma' }}"><i class="fa-solid fa-brain" style="font-size:11px;"></i> Algoritma Nasil Calisir</a>
+    <a href="/surec-akisi" class="{{ 'amz-nav-active' if nav_active == 'surec' }}"><i class="fa-solid fa-diagram-project" style="font-size:11px;"></i> Surec Akisi</a>
+    <a href="/optimizasyon/simulasyon" class="{{ 'amz-nav-active' if nav_active == 'simulasyon' }}"><i class="fa-solid fa-cube" style="font-size:11px;"></i> 3D Simulasyon</a>
+    {% if nav_show_toggle_button %}
+    <button id="toggle-control-panel-btn" type="button">
+      <i class="fa-solid {{ nav_toggle_button_icon }}" style="font-size:11px;"></i>
+      <span data-role="label">{{ nav_toggle_button_text }}</span>
+    </button>
+    {% endif %}
+  </div>
+</nav>
+{% if nav_progress_id %}
+<div class="{{ nav_progress_class|default('amz-progress-bar') }}" aria-hidden="true" style="position:sticky;top:98px;z-index:49;"><span id="{{ nav_progress_id }}"></span></div>
+{% endif %}
+{% else %}
+{# ═══ Legacy Header Fallback (optional) ═══ #}
+<header class="{{ nav_header_class|default('sticky top-0 z-40 border-b border-slate-300/60 bg-white/80 glass-panel') }}">
+  <div class="{{ nav_container_class|default('mx-auto flex w-[min(1500px,98%)] items-center justify-between gap-4 py-3') }}">
+    <a href="/" class="flex shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 transition hover:bg-slate-100/50">
+      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 text-[17px] text-white shadow-md shadow-cyan-500/20">
+        <i class="fa-solid fa-cubes"></i>
+      </span>
+      <span class="flex flex-col">
+        <strong class="font-display text-[15px] font-extrabold leading-none tracking-wide text-slate-800">CAG CP</strong>
+        <span class="text-[10px] uppercase tracking-widest text-slate-500">Planlama Merkezi</span>
+      </span>
+    </a>
+    <nav class="{{ nav_class|default('main-nav flex flex-wrap items-center gap-2 text-sm font-semibold') }}">
+      {% set nc = 'app-nav-link rounded-xl px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900' %}
+      {% set ac = 'app-nav-link app-nav-link-active rounded-xl bg-slate-800 px-4 py-2 text-white shadow-md shadow-slate-800/20 transition hover:bg-slate-700' %}
+      <a href="/" class="{{ ac if nav_active == 'home' else nc }}"><i class="fa-solid fa-house mr-2"></i>Ana Sayfa</a>
+      <a href="/veri-hazirlama" class="{{ ac if nav_active == 'veri' else nc }}"><i class="fa-solid fa-database mr-2"></i>Veri Hazirlama</a>
+      <a href="/optimizasyon" class="{{ ac if nav_active == 'optimizasyon' else nc }}"><i class="fa-solid fa-chart-line mr-2"></i>Optimizasyon</a>
+      <a href="/optimizasyon/tablolar" class="{{ ac if nav_active == 'tablolar' else nc }}"><i class="fa-solid fa-table mr-2"></i>Tablo Calisma</a>
+      <a href="/algoritma-nasil-calisir" class="{{ ac if nav_active == 'algoritma' else nc }}"><i class="fa-solid fa-brain mr-2"></i>Algoritma Nasil Calisir</a>
+      <a href="/surec-akisi" class="{{ ac if nav_active == 'surec' else nc }}"><i class="fa-solid fa-diagram-project mr-2"></i>Surec Akisi</a>
+      <a href="/optimizasyon/simulasyon" class="{{ ac if nav_active == 'simulasyon' else nc }}"><i class="fa-solid fa-cube mr-2"></i>3D Simulasyon</a>
+      {% if nav_show_toggle_button %}
+      <button id="toggle-control-panel-btn" type="button" class="{{ nc }}">
+        <i class="fa-solid {{ nav_toggle_button_icon }} mr-2"></i>
+        <span data-role="label">{{ nav_toggle_button_text }}</span>
+      </button>
+      {% endif %}
+    </nav>
+  </div>
+  {% if nav_progress_id %}
+  <div class="{{ nav_progress_class|default('algo-progress absolute bottom-0 left-0 w-full mb-[-3px]') }}" aria-hidden="true"><span id="{{ nav_progress_id }}"></span></div>
+  {% endif %}
+</header>
+{% endif %}

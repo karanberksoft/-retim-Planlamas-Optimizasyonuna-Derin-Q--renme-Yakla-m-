@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAG CP | Tablo Calisma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.generated.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/optimizasyon-tablolar.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="tables-workspace min-h-screen text-slate-800 tables-hub-page">
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute -left-16 -top-10 h-72 w-72 rounded-full bg-cyan-300/30 blur-3xl"></div>
+    <div class="absolute right-0 top-10 h-80 w-80 rounded-full bg-amber-300/25 blur-3xl"></div>
+    <div class="absolute left-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-300/15 blur-3xl"></div>
+  </div>
+
+  {% set nav_active = 'tablolar' %}
+  {% set nav_header_class = 'workspace-header sticky top-0 z-40' %}
+  {% set nav_container_class = 'workspace-wrap flex items-center justify-between gap-4 py-3' %}
+  {% include '_partials/top_nav.html' %}
+
+  <main class="workspace-wrap py-3">
+    <div class="sr-only">Tablo Calisma Ekrani Optimizasyon Tablolari ve Aylik Rapor Sayfalari</div>
+    {% set planner_icons = {
+      "KPI_Ozet": "fa-gauge-high",
+      "Istisnalar": "fa-triangle-exclamation",
+      "Talep_Stok": "fa-boxes-stacked",
+      "Darbogaz_Analizi": "fa-filter-circle-xmark",
+      "Uretim_Isleri": "fa-gears",
+      "Hat_Ay_KPI": "fa-calendar-check",
+      "Paralel_Urun_Ozet_Aralik": "fa-code-branch",
+      "Is_Talep_Esleme": "fa-link",
+      "Anaveri_Hatalari": "fa-bug"
+    } %}
+    {% set report_icons = {
+      "Aylik_Uretim": "fa-industry",
+      "Aylik_Uretim_Firin_Cekisi": "fa-fire-burner",
+      "Aylik_Uretim_Oran": "fa-chart-line",
+      "Aylik_Uretim_Degisim_Sayisi": "fa-shuffle",
+      "Renk_Bazli_Fabrika_Ozet": "fa-palette",
+      "USS": "fa-feather-pointed",
+      "Yuklenecek Uretim Plani": "fa-file-arrow-up"
+    } %}
+
+    <section class="hub-hero rounded-3xl border border-slate-300/60 p-4 shadow-panel">
+      <div class="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500"><i class="fa-solid fa-compass mr-2"></i>Merkez Liste</p>
+          <h1 class="font-display mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl"><i class="fa-solid fa-table-cells-large mr-2 text-cyan-700"></i>Tablo Calisma Merkezi</h1>
+          <p class="mt-1.5 text-sm text-slate-600">Her plan tablosu ve aylik rapor artik kendi tekil HTML sayfasinda acilir. Detaya giderek onizleme, filtreleme ve Excel disa aktarimi yapabilirsiniz.</p>
+        </div>
+        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          <article class="status-card rounded-2xl border border-slate-300/60 bg-white/75 px-3 py-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs font-bold uppercase tracking-[0.09em] text-slate-700"><i class="fa-solid fa-diagram-project mr-1.5 text-cyan-700"></i>Plan Tablolari</h2>
+              <span id="planner-state" class="state-pill">Bekleniyor</span>
+            </div>
+            <p id="planner-summary" class="mt-1 text-xs text-slate-500">Durum kontrol ediliyor.</p>
+          </article>
+          <article class="status-card rounded-2xl border border-slate-300/60 bg-white/75 px-3 py-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs font-bold uppercase tracking-[0.09em] text-slate-700"><i class="fa-solid fa-feather-pointed mr-1.5 text-amber-700"></i>Aylik Raporlar</h2>
+              <span id="report-state" class="state-pill">Bekleniyor</span>
+            </div>
+            <p id="report-summary" class="mt-1 text-xs text-slate-500">Durum kontrol ediliyor.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-3 grid gap-3 xl:grid-cols-2">
+      <article class="catalog-panel rounded-2xl border border-slate-300/60 p-3">
+        <div class="mb-2.5 flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-bold uppercase tracking-[0.08em] text-slate-800"><i class="fa-solid fa-diagram-project mr-1.5 text-cyan-700"></i>Plan Tablolari</h2>
+          <span class="text-[11px] font-semibold text-slate-500">{{ planner_pages|length }} sayfa</span>
+        </div>
+        <div class="table-card-grid">
+          {% for item in planner_pages %}
+          {% set planner_icon = planner_icons.get(item.key, "fa-table-list") %}
+          <a
+            href="{{ url_for('optimizasyon_table_detail_page', slug=item.slug) }}"
+            class="table-link-card planner-link-card"
+            data-page-kind="{{ item.kind }}"
+            data-page-key="{{ item.key }}"
+          >
+            <div class="table-link-head">
+              <span class="planner-icon-badge" aria-hidden="true">
+                <i class="fa-solid {{ planner_icon }}"></i>
+              </span>
+              <div class="planner-title-block">
+                <p class="planner-link-kicker"><i class="fa-solid fa-layer-group mr-1"></i>Plan Tablosu</p>
+                <h3 class="table-link-title planner-link-title">{{ item.title }}</h3>
+              </div>
+              <span class="state-pill" data-role="item-state">Bekleniyor</span>
+            </div>
+            <p class="table-link-desc">{{ item.description }}</p>
+            <p class="table-link-meta"><span data-role="item-count">-</span> kayit</p>
+          </a>
+          {% endfor %}
+        </div>
+      </article>
+
+      <article class="catalog-panel rounded-2xl border border-slate-300/60 p-3">
+        <div class="mb-2.5 flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-bold uppercase tracking-[0.08em] text-slate-800"><i class="fa-solid fa-sparkles mr-1.5 text-amber-600"></i>Aylik Rapor Sayfalari</h2>
+          <span class="text-[11px] font-semibold text-slate-500">{{ report_pages|length }} sayfa</span>
+        </div>
+        <div class="table-card-grid">
+          {% for item in report_pages %}
+          {% set report_icon = report_icons.get(item.key, "fa-chart-column") %}
+          <a
+            href="{{ url_for('optimizasyon_table_detail_page', slug=item.slug) }}"
+            class="table-link-card report-link-card"
+            data-page-kind="{{ item.kind }}"
+            data-page-key="{{ item.key }}"
+          >
+            <div class="table-link-head">
+              <span class="report-icon-badge" aria-hidden="true">
+                <i class="fa-solid {{ report_icon }}"></i>
+              </span>
+              <div class="report-title-block">
+                <p class="report-link-kicker"><i class="fa-solid fa-feather mr-1"></i>Aylik Rapor</p>
+                <h3 class="table-link-title report-link-title">{{ item.title }}</h3>
+              </div>
+              <span class="state-pill" data-role="item-state">Bekleniyor</span>
+            </div>
+            <p class="table-link-desc">{{ item.description }}</p>
+            <p class="table-link-meta"><span data-role="item-count">-</span> kayit</p>
+          </a>
+          {% endfor %}
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/optimizasyon-tablolar.js') }}"></script>
+</body>
+</html>

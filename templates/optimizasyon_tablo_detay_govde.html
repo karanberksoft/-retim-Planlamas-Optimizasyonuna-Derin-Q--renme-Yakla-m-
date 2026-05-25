@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAG CP | {{ page.title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.generated.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/optimizasyon-tablolar.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="tables-workspace min-h-screen text-slate-800 table-detail-page">
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute -left-16 -top-10 h-72 w-72 rounded-full bg-cyan-300/30 blur-3xl"></div>
+    <div class="absolute right-0 top-10 h-80 w-80 rounded-full bg-amber-300/25 blur-3xl"></div>
+    <div class="absolute left-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-300/15 blur-3xl"></div>
+  </div>
+
+  {% set nav_active = 'tablolar' %}
+  {% set nav_header_class = 'workspace-header sticky top-0 z-40 border-b border-slate-300/60 bg-white/80 glass-panel' %}
+  {% set nav_container_class = 'workspace-wrap flex items-center justify-between gap-4 py-4' %}
+  {% include '_partials/top_nav.html' %}
+
+  <main class="workspace-wrap py-3">
+    <div class="sr-only">Tablo Detay Sayfasi {{ page.title }}</div>
+    {% set planner_icons = {
+      "KPI_Ozet": "fa-gauge-high",
+      "Istisnalar": "fa-triangle-exclamation",
+      "Talep_Stok": "fa-boxes-stacked",
+      "Darbogaz_Analizi": "fa-filter-circle-xmark",
+      "Uretim_Isleri": "fa-gears",
+      "Hat_Ay_KPI": "fa-calendar-check",
+      "Paralel_Urun_Ozet_Aralik": "fa-code-branch",
+      "Is_Talep_Esleme": "fa-link",
+      "Anaveri_Hatalari": "fa-bug"
+    } %}
+    {% set report_icons = {
+      "Aylik_Uretim": "fa-industry",
+      "Aylik_Uretim_Firin_Cekisi": "fa-fire-burner",
+      "Aylik_Uretim_Oran": "fa-chart-line",
+      "Aylik_Uretim_Degisim_Sayisi": "fa-shuffle",
+      "Renk_Bazli_Fabrika_Ozet": "fa-palette",
+      "USS": "fa-feather-pointed",
+      "Yuklenecek Uretim Plani": "fa-file-arrow-up"
+    } %}
+    {% set active_planner_icon = planner_icons.get(page.key, "fa-table-list") %}
+    {% set active_report_icon = report_icons.get(page.key, "fa-chart-column") %}
+
+    {% if page.kind == "planner" %}
+    <section class="detail-hero rounded-3xl border border-slate-300/60 p-4 shadow-panel">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Plan Tablosu</p>
+        <h1 class="font-display mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ page.title }}</h1>
+        <p class="mt-1.5 text-sm text-slate-600">{{ page.description }}</p>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="{% if page.kind == 'planner' %}mt-3 {% endif %}grid gap-3">
+      <aside class="detail-side quick-nav-panel rounded-2xl border border-slate-300/60 p-3">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-bold uppercase tracking-[0.08em] text-slate-800">Hizli Gecis</h2>
+          <a href="{{ url_for('optimizasyon_tables_page') }}" class="text-[11px] font-semibold text-cyan-700 hover:underline">Hub Sayfasi</a>
+        </div>
+
+        <div class="quick-nav-group">
+          <h3 class="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500"><i class="fa-solid fa-diagram-project mr-1 text-cyan-700"></i>Plan Tablolari</h3>
+          <div class="detail-link-row mt-1.5">
+            {% for item in planner_pages %}
+            {% set nav_planner_icon = planner_icons.get(item.key, "fa-table-list") %}
+            <a href="{{ url_for('optimizasyon_table_detail_page', slug=item.slug) }}" class="detail-link planner-detail-link{% if item.slug == page.slug %} is-active{% endif %}">
+              <i class="fa-solid {{ nav_planner_icon }}" aria-hidden="true"></i>
+              {{ item.title }}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="quick-nav-group mt-2.5">
+          <h3 class="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500"><i class="fa-solid fa-sparkles mr-1 text-amber-600"></i>Aylik Raporlar</h3>
+          <div class="detail-link-row mt-1.5">
+            {% for item in report_pages %}
+            {% set nav_report_icon = report_icons.get(item.key, "fa-chart-column") %}
+            <a href="{{ url_for('optimizasyon_table_detail_page', slug=item.slug) }}" class="detail-link report-detail-link{% if item.slug == page.slug %} is-active{% endif %}">
+              <i class="fa-solid {{ nav_report_icon }}" aria-hidden="true"></i>
+              {{ item.title }}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </aside>
+
+      <section class="workspace-stage rounded-3xl border border-slate-300/70 p-3 shadow-panel">
+        <div class="stage-caption px-1">
+          <div class="stage-caption-head">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                <i class="fa-solid {% if page.kind == 'report' %}fa-feather-pointed{% else %}fa-grid-2{% endif %} mr-1"></i>
+                Canli Onizleme
+              </p>
+              {% if page.kind == "report" %}
+              <h2 class="font-display text-base font-bold text-slate-900 report-stage-title">
+                <span class="report-stage-icon"><i class="fa-solid {{ active_report_icon }}"></i></span>
+                <span>{{ page.title }}</span>
+              </h2>
+              {% else %}
+              <h2 class="font-display text-base font-bold text-slate-900 planner-stage-title">
+                <span class="planner-stage-icon"><i class="fa-solid {{ active_planner_icon }}"></i></span>
+                <span>{{ page.title }}</span>
+              </h2>
+              {% endif %}
+            </div>
+            <a
+              id="detail-export-link"
+              href="{{ page.export_api }}"
+              data-export-url="{{ page.export_api }}"
+              class="detail-export-fab"
+            >
+              <i class="fa-solid fa-file-excel"></i>
+              Excele Aktar
+            </a>
+          </div>
+          <p id="detail-row-count" class="mt-0.5 text-xs text-slate-500">Toplam kayit: -</p>
+          <p id="detail-caption" class="mt-0.5 text-xs text-slate-500">Onizleme hazirlaniyor...</p>
+          <div id="detail-unit-shell"></div>
+        </div>
+        <div id="detail-shell" class="mt-2 min-w-0 max-w-full overflow-hidden"></div>
+      </section>
+    </section>
+  </main>
+
+  <script id="table-page-config" type="application/json">{{ page|tojson }}</script>
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/optimizasyon-tablo-detay.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAG CP | Optimizasyon</title>
+  <meta name="description" content="CAG CP Optimizasyon - Uretim planlama optimizasyonu ve aylik rapor uretimi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.generated.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body style="background:var(--amz-bg);margin:0;">
+
+  {% set nav_active = 'optimizasyon' %}
+  {% include '_partials/top_nav.html' %}
+
+  <main style="max-width:1280px;margin:0 auto;padding:20px 16px 40px;">
+
+    {# â•â•â• Page Header â•â•â• #}
+    <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:28px;box-shadow:var(--amz-shadow);margin-bottom:20px;">
+      <h1 style="font-family:Sora,sans-serif;font-size:28px;font-weight:800;color:var(--amz-text);margin:0 0 8px;">Optimizasyon Is Akisi</h1>
+      <p style="font-size:14px;color:var(--amz-text-secondary);line-height:1.7;max-width:700px;margin:0;">Bu modul, guncel heuristik planlama motorunu calistirarak uretim planini olusturur ve aylik raporlama setini otomatik olarak uretir. Surec tek job altinda izlenebilir sekilde yonetilir.</p>
+    </section>
+
+    {# â•â•â• Launch & Status Cards â•â•â• #}
+    <div class="launch-status-grid" style="display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-bottom:20px;">
+      <section class="float-in output-status-card" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);">
+        <h2 style="font-family:Sora,sans-serif;font-size:18px;font-weight:700;color:var(--amz-text);margin:0 0 4px;">
+          <i class="fa-solid fa-rocket" style="color:var(--amz-orange);margin-right:8px;"></i>Optimizasyon Baslat
+        </h2>
+        <p style="font-size:13px;color:var(--amz-text-secondary);margin:4px 0 16px;">Bu adim planlama ve raporlama surecini tek akista calistirir.</p>
+        <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 14px;">
+          <label for="min-days-input" style="display:flex;flex-direction:column;gap:6px;min-width:180px;">
+            <span style="font-size:12px;font-weight:700;color:var(--amz-text-secondary);text-transform:uppercase;letter-spacing:0.06em;">Minimum Gun</span>
+            <input
+              id="min-days-input"
+              type="number"
+              min="1"
+              max="30"
+              step="1"
+              value="3"
+              inputmode="numeric"
+              style="border:1px solid var(--amz-border);border-radius:10px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--amz-text);background:var(--amz-white);"
+            >
+          </label>
+          <span style="font-size:12px;color:var(--amz-text-secondary);line-height:1.5;max-width:320px;">1-30 arasi deger girin. Son secim bu tarayicida otomatik hatirlanir.</span>
+        </div>
+        <div style="border:1px solid #f3d7a2;background:#fff7ea;border-radius:10px;padding:10px 12px;margin:0 0 14px;">
+          <p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#7a4b00;display:flex;align-items:center;gap:6px;">
+            <i class="fa-solid fa-circle-info"></i>
+            Minimum Gun Secimi Hakkinda
+          </p>
+          <p style="margin:0;font-size:12px;line-height:1.55;color:#6a583b;">
+            Min gun degeri 1 oldugunda plan daha esnek olur; ancak kisa ve parcali is bloklari artabilir.
+            Ozellikle ilk gun uretimi sonraki gunlerden dusuk olan rotalarda bu durum toplam karsilama oranini asagi cekebilir.
+            Daha stabil bloklar icin genelde 3 gun ve ustu degerler daha dengeli sonuc verir.
+          </p>
+        </div>
+        <button id="run-opt-btn" type="button" class="job-action-btn"
+          style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(to bottom,#f7dfa5,var(--amz-orange));color:var(--amz-text);border:1px solid #a88734;border-radius:var(--amz-radius);padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,0.4) inset;transition:filter 0.12s;">
+          <i class="fa-solid fa-play"></i>
+          Optimizasyonu Baslat
+        </button>
+        <div id="notice" style="margin-top:14px;display:none;"></div>
+
+        <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--amz-border);">
+          <h3 style="font-family:Sora,sans-serif;font-size:16px;font-weight:700;color:var(--amz-text);margin:0 0 4px;">
+            <i class="fa-solid fa-brain" style="color:#0f766e;margin-right:8px;"></i>DQN Modeli Egit
+          </h3>
+          <p style="font-size:13px;color:var(--amz-text-secondary);margin:4px 0 14px;">
+            Egitilmis model varsa sifirdan baslamaz, mevcut agirliklarin ustune egitime devam eder. Model yoksa ilk modeli olusturur.
+          </p>
+          <div class="train-config-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;">
+            <label for="train-min-days-input" style="display:flex;flex-direction:column;gap:6px;">
+              <span style="font-size:12px;font-weight:700;color:var(--amz-text-secondary);text-transform:uppercase;letter-spacing:0.06em;">Minimum Gun</span>
+              <input
+                id="train-min-days-input"
+                type="number"
+                min="1"
+                max="30"
+                step="1"
+                value="3"
+                inputmode="numeric"
+                style="border:1px solid var(--amz-border);border-radius:10px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--amz-text);background:var(--amz-white);"
+              >
+            </label>
+            <label for="train-episodes-input" style="display:flex;flex-direction:column;gap:6px;">
+              <span style="font-size:12px;font-weight:700;color:var(--amz-text-secondary);text-transform:uppercase;letter-spacing:0.06em;">Episode</span>
+              <input
+                id="train-episodes-input"
+                type="number"
+                min="1"
+                max="5000"
+                step="1"
+                value="100"
+                inputmode="numeric"
+                style="border:1px solid var(--amz-border);border-radius:10px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--amz-text);background:var(--amz-white);"
+              >
+            </label>
+            <label for="train-batch-size-input" style="display:flex;flex-direction:column;gap:6px;">
+              <span style="font-size:12px;font-weight:700;color:var(--amz-text-secondary);text-transform:uppercase;letter-spacing:0.06em;">Batch Size</span>
+              <input
+                id="train-batch-size-input"
+                type="number"
+                min="1"
+                max="512"
+                step="1"
+                value="32"
+                inputmode="numeric"
+                style="border:1px solid var(--amz-border);border-radius:10px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--amz-text);background:var(--amz-white);"
+              >
+            </label>
+            <label for="train-buffer-size-input" style="display:flex;flex-direction:column;gap:6px;">
+              <span style="font-size:12px;font-weight:700;color:var(--amz-text-secondary);text-transform:uppercase;letter-spacing:0.06em;">Buffer Size</span>
+              <input
+                id="train-buffer-size-input"
+                type="number"
+                min="128"
+                max="100000"
+                step="1"
+                value="4096"
+                inputmode="numeric"
+                style="border:1px solid var(--amz-border);border-radius:10px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--amz-text);background:var(--amz-white);"
+              >
+            </label>
+          </div>
+          <p style="margin:10px 0 14px;font-size:12px;line-height:1.55;color:var(--amz-text-secondary);">
+            Her yeni egitim calismasi ayni model dosyasini gunceller. Boylece bir onceki bilgiyi koruyup ustune deneyim biriktirir.
+          </p>
+          <button id="train-model-btn" type="button" class="job-action-btn"
+            style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(180deg,#d5f5ef,#14b8a6);color:#083344;border:1px solid #0f766e;border-radius:var(--amz-radius);padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,0.45) inset;transition:filter 0.12s;">
+            <i class="fa-solid fa-brain"></i>
+            DQN Modelini Egit
+          </button>
+          <div id="train-notice" style="margin-top:14px;display:none;"></div>
+        </div>
+      </section>
+
+      <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);">
+        <h2 style="font-family:Sora,sans-serif;font-size:18px;font-weight:700;color:var(--amz-text);margin:0 0 4px;">
+          <i class="fa-solid fa-circle-nodes" style="color:var(--amz-success);margin-right:8px;"></i>Uretim Cikti Durumu
+        </h2>
+        <div style="margin-top:16px;display:grid;gap:10px;">
+          <div class="output-state-row" style="display:flex;align-items:center;justify-content:space-between;border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-bg-alt);padding:12px 16px;">
+            <span style="font-size:14px;font-weight:600;color:var(--amz-text-secondary);">Planlama Cikti Tablolari</span>
+            <span id="planner-state" class="output-state-pill" style="display:inline-flex;align-items:center;border-radius:999px;background:#f3f3f3;padding:5px 14px;font-size:12px;font-weight:700;color:var(--amz-text-secondary);">Bekleniyor</span>
+          </div>
+          <div class="output-state-row" style="display:flex;align-items:center;justify-content:space-between;border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-bg-alt);padding:12px 16px;">
+            <span style="font-size:14px;font-weight:600;color:var(--amz-text-secondary);">Aylik Rapor</span>
+            <span id="report-state" class="output-state-pill" style="display:inline-flex;align-items:center;border-radius:999px;background:#f3f3f3;padding:5px 14px;font-size:12px;font-weight:700;color:var(--amz-text-secondary);">Bekleniyor</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    {# â•â•â• Job Status â•â•â• #}
+    <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+        <h2 style="font-family:Sora,sans-serif;font-size:20px;font-weight:700;color:var(--amz-text);margin:0;">Is Durumu</h2>
+        <span id="job-pill" style="display:inline-flex;align-items:center;border-radius:999px;background:#f3f3f3;padding:5px 14px;font-size:12px;font-weight:700;color:var(--amz-text-secondary);">Beklemede</span>
+      </div>
+      <div style="display:grid;gap:10px;grid-template-columns:repeat(3,1fr);">
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-tag" style="font-size:10px;"></i>
+            Is Tipi
+          </span>
+          <strong id="job-type" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-spinner" style="font-size:10px;"></i>
+            Durum
+          </span>
+          <strong id="job-status" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-terminal" style="font-size:10px;"></i>
+            Cikis Kodu
+          </span>
+          <strong id="job-exit" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-calendar-plus" style="font-size:10px;"></i>
+            Olusturulma
+          </span>
+          <strong id="job-created" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-play" style="font-size:10px;"></i>
+            Baslama
+          </span>
+          <strong id="job-started" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-stop" style="font-size:10px;"></i>
+            Bitis
+          </span>
+          <strong id="job-finished" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-stopwatch" style="font-size:10px;"></i>
+            Calisma Suresi
+          </span>
+          <strong id="job-duration" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+      </div>
+
+      {# â”€â”€ Progress Bar â”€â”€ #}
+      <div style="margin-top:16px;border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-bars-progress"></i>
+            Ilerleme
+          </span>
+          <strong id="job-progress" style="font-size:14px;font-weight:700;color:var(--amz-text);">0%</strong>
+        </div>
+        <div style="margin-top:8px;height:10px;width:100%;background:var(--amz-bg);border-radius:999px;overflow:hidden;">
+          <div id="job-progress-bar" style="height:10px;border-radius:999px;background:linear-gradient(to right,var(--amz-orange-light),var(--amz-orange));transition:width 0.3s ease;width:0%;"></div>
+        </div>
+        <p id="job-progress-note" style="margin:8px 0 0;font-size:12px;color:var(--amz-text-secondary);">Beklemede</p>
+      </div>
+
+      <pre id="log-view" class="log-shell" style="margin-top:16px;max-height:320px;overflow:auto;border-radius:var(--amz-radius);border:1px solid var(--amz-navy-dark);background:var(--amz-navy-dark);padding:16px;font-size:12px;line-height:1.7;color:#cfdce8;"></pre>
+    </section>
+
+  </main>
+
+  <style>
+    @media (max-width: 768px) {
+      .launch-status-grid { grid-template-columns:1fr !important; }
+      .output-status-card { padding:18px !important; }
+      .train-config-grid { grid-template-columns:1fr !important; }
+      .output-state-row {
+        flex-wrap:wrap;
+        align-items:flex-start !important;
+        justify-content:flex-start !important;
+        gap:8px;
+      }
+      .output-state-pill {
+        width:auto;
+        max-width:100%;
+      }
+      main div[style*="grid-template-columns:repeat(3"] { grid-template-columns:1fr !important; }
+    }
+  </style>
+
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/optimizasyon.js') }}"></script>
+</body>
+</html>
+

@@ -1,0 +1,153 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAG CP | Veri Hazirlama</title>
+  <meta name="description" content="CAG CP Veri Hazirlama - Excel dosyanizi yukleyin ve veri hazirlama islemini baslatin.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.generated.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body style="background:var(--amz-bg);margin:0;">
+
+  {% set nav_active = 'veri' %}
+  {% include '_partials/top_nav.html' %}
+
+  <main style="max-width:1280px;margin:0 auto;padding:20px 16px 40px;">
+
+    {# â•â•â• Page Header â•â•â• #}
+    <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:28px;box-shadow:var(--amz-shadow);margin-bottom:20px;">
+      <h1 style="font-family:Sora,sans-serif;font-size:28px;font-weight:800;color:var(--amz-text);margin:0 0 8px;">Veri Hazirlama Is Akisi</h1>
+      <p style="font-size:14px;color:var(--amz-text-secondary);line-height:1.7;max-width:700px;margin:0;">Bu modulde kaynak dosya yukleme, veri kalite kontrolu ve planlama girdisi uretimi tek akista yonetilir. Ciktilar, optimizasyon adimi icin dogrudan kullanima hazirlanir.</p>
+    </section>
+
+    {# â•â•â• Upload & Run Cards â•â•â• #}
+    <div style="display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-bottom:20px;">
+      <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);">
+        <h2 style="font-family:Sora,sans-serif;font-size:18px;font-weight:700;color:var(--amz-text);margin:0 0 4px;">
+          <i class="fa-solid fa-file-arrow-up" style="color:var(--amz-orange);margin-right:8px;"></i>1. Dosya Yukleme
+        </h2>
+        <p style="font-size:13px;color:var(--amz-text-secondary);margin:4px 0 16px;">Desteklenen dosya tipleri: .xlsx, .xlsm, .xls</p>
+        <form id="upload-form" style="display:grid;gap:12px;">
+          <input id="file-input" name="file" type="file" accept=".xlsx,.xlsm,.xls"
+            style="width:100%;border:1px solid var(--amz-border-strong);border-radius:var(--amz-radius);background:var(--amz-white);padding:10px;font-size:13px;color:var(--amz-text);outline:none;">
+          <button id="upload-btn" class="job-action-btn"
+            style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(to bottom,#f7dfa5,var(--amz-orange));color:var(--amz-text);border:1px solid #a88734;border-radius:var(--amz-radius);padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,0.4) inset;transition:filter 0.12s;"
+            type="submit">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            Dosyayi Yukle
+          </button>
+        </form>
+        <div id="notice" style="margin-top:14px;display:none;"></div>
+      </section>
+
+      <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);">
+        <h2 style="font-family:Sora,sans-serif;font-size:18px;font-weight:700;color:var(--amz-text);margin:0 0 4px;">
+          <i class="fa-solid fa-gears" style="color:var(--amz-success);margin-right:8px;"></i>2. Veri Hazirlama Baslat
+        </h2>
+        <p style="font-size:13px;color:var(--amz-text-secondary);margin:4px 0 16px;">Yukleme tamamlandiktan sonra ETL surecini tetikleyerek standart cikti setini olusturun.</p>
+        <button id="run-btn" type="button" class="job-action-btn"
+          style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--amz-white);color:var(--amz-text);border:1px solid var(--amz-border-strong);border-radius:var(--amz-radius);padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:border-color 0.15s,background 0.15s;">
+          <i class="fa-solid fa-play"></i>
+          Veri Hazirlama Baslat
+        </button>
+        <div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-bg-alt);padding:12px 16px;">
+          <span style="font-size:14px;font-weight:600;color:var(--amz-text-secondary);">Veritabani Durumu</span>
+          <span id="db-state" style="display:inline-flex;align-items:center;border-radius:999px;background:#f3f3f3;padding:5px 14px;font-size:12px;font-weight:700;color:var(--amz-text-secondary);">Bekleniyor</span>
+        </div>
+      </section>
+    </div>
+
+    {# â•â•â• Job Status â•â•â• #}
+    <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);margin-bottom:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+        <h2 style="font-family:Sora,sans-serif;font-size:20px;font-weight:700;color:var(--amz-text);margin:0;">Is Durumu</h2>
+        <span id="job-pill" style="display:inline-flex;align-items:center;border-radius:999px;background:#f3f3f3;padding:5px 14px;font-size:12px;font-weight:700;color:var(--amz-text-secondary);">Beklemede</span>
+      </div>
+      <div style="display:grid;gap:10px;grid-template-columns:repeat(3,1fr);">
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-tag" style="font-size:10px;"></i>
+            Is Tipi
+          </span>
+          <strong id="job-type" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-spinner" style="font-size:10px;"></i>
+            Durum
+          </span>
+          <strong id="job-status" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-terminal" style="font-size:10px;"></i>
+            Cikis Kodu
+          </span>
+          <strong id="job-exit" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-calendar-plus" style="font-size:10px;"></i>
+            Olusturulma
+          </span>
+          <strong id="job-created" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-play" style="font-size:10px;"></i>
+            Baslama
+          </span>
+          <strong id="job-started" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+        <div style="border:1px solid var(--amz-border);border-radius:var(--amz-radius);background:var(--amz-white);padding:12px;">
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--amz-text-secondary);">
+            <i class="fa-solid fa-stop" style="font-size:10px;"></i>
+            Bitis
+          </span>
+          <strong id="job-finished" style="display:block;margin-top:4px;font-size:14px;color:var(--amz-text);">-</strong>
+        </div>
+      </div>
+      <pre id="log-view" class="log-shell" style="margin-top:16px;max-height:320px;overflow:auto;border-radius:var(--amz-radius);border:1px solid var(--amz-navy-dark);background:var(--amz-navy-dark);padding:16px;font-size:12px;line-height:1.7;color:#cfdce8;"></pre>
+    </section>
+
+    {# â•â•â• Output Tables â•â•â• #}
+    <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);margin-bottom:20px;">
+      <h2 style="font-family:Sora,sans-serif;font-size:20px;font-weight:700;color:var(--amz-text);margin:0 0 6px;display:flex;align-items:center;gap:10px;">
+        <i class="fa-solid fa-table-list" style="color:var(--amz-orange);"></i>
+        Veri Hazirlama Cikti Tablolari
+      </h2>
+      <p style="font-size:13px;color:var(--amz-text-secondary);margin:0 0 16px;">Olusan her tablo icin onizleme ve Excel disa aktarim islemleri desteklenir.</p>
+      <div id="table-cards" style="display:grid;gap:12px;grid-template-columns:repeat(3,1fr);"></div>
+    </section>
+
+    {# â•â•â• Table Preview â•â•â• #}
+    <section class="float-in" style="background:var(--amz-white);border:1px solid var(--amz-border);border-radius:var(--amz-radius-lg);padding:24px;box-shadow:var(--amz-shadow);">
+      <h2 style="font-family:Sora,sans-serif;font-size:20px;font-weight:700;color:var(--amz-text);margin:0 0 6px;display:flex;align-items:center;gap:10px;">
+        <i class="fa-solid fa-magnifying-glass-chart" style="color:var(--amz-navy);"></i>
+        Tablo Onizleme
+      </h2>
+      <p id="preview-caption" style="font-size:13px;color:var(--amz-text-secondary);margin:0;">Detay incelemesi icin listeden bir tablo secin.</p>
+      <div id="preview-shell" style="margin-top:14px;min-width:0;max-width:100%;overflow:hidden;"></div>
+    </section>
+
+  </main>
+
+  <style>
+    @media (max-width: 768px) {
+      main > div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns:1fr !important; }
+      #table-cards { grid-template-columns:1fr !important; }
+    }
+  </style>
+
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/veri-hazirlama.js') }}"></script>
+</body>
+</html>
+
